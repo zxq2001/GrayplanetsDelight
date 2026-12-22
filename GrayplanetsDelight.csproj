@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <Version>2.0.0</Version>
+    <Product>灰星乐事 · Grayplanet's Delight</Product>
+    <LangVersion>latest</LangVersion>
+    <GameDir Condition="'$(GameDir)' == ''">$(CASUALTIESTOGETHER_GAME_PATH)</GameDir>
+    <Managed>$(GameDir)\CasualtiesUnknown_Data\Managed</Managed>
+    <BE>$(GameDir)\BepInEx</BE>
+    <TogetherDll>$(BE)\plugins\Together\CasualtiesMP.dll</TogetherDll>
+    <TogetherDll Condition="!Exists('$(TogetherDll)') And Exists('$(TogetherDll).disabled')">$(TogetherDll).disabled</TogetherDll>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Resources/Balance.json" LogicalName="Balance.json" />
+    <EmbeddedResource Include="Resources/Foods.json" LogicalName="Foods.json" />
+    <EmbeddedResource Include="Resources/Kitchen/*.png" LogicalName="Kitchen.%(Filename).png" />
+    <Reference Include="$(Managed)\UnityEngine.UI.dll" Private="false" />
+    <Reference Include="$(Managed)\UnityEngine.AudioModule.dll" Private="false" />
+    <Reference Include="$(Managed)\UnityEngine.UIModule.dll" Private="false" />
+    <Reference Include="$(Managed)\UnityEngine.ImageConversionModule.dll" Private="false" />
+    <Reference Include="$(Managed)\UnityEngine.TextRenderingModule.dll" Private="false" />
+    <Reference Include="$(Managed)\Unity.TextMeshPro.dll" Private="false" />
+    <Reference Include="$(BE)\core\0Harmony.dll" Private="false" />
+    <Reference Include="$(BE)\core\BepInEx.dll" Private="false" />
+    <Reference Include="$(BE)\plugins\CUCoreLib.dll" Private="false" />
+    <Reference Include="$(Managed)\Assembly-CSharp.dll" Private="false" />
+    <Reference Include="$(Managed)\Newtonsoft.Json.dll" Private="false" />
+    <Reference Include="$(Managed)\UnityEngine.dll" Private="false" />
+    <Reference Include="$(Managed)\UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="$(Managed)\UnityEngine.InputLegacyModule.dll" Private="false" />
+    <Reference Include="$(Managed)\UnityEngine.Physics2DModule.dll" Private="false" />
+    <Reference Include="CasualtiesMP" HintPath="$(TogetherDll)" Private="false" />
+    <Reference Include="$(BE)\plugins\Together\LiteEntitySystem.dll" Private="false" />
+    <Reference Include="$(BE)\plugins\Together\LiteNetLib.dll" Private="false" />
+  </ItemGroup>
+  <Target Name="CheckGameReferences" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(Managed)/Assembly-CSharp.dll')"
+           Text="Set GameDir or CASUALTIESTOGETHER_GAME_PATH to your Casualties Unknown installation directory." />
+    <Error Condition="!Exists('$(BE)/core/BepInEx.dll') Or !Exists('$(BE)/plugins/CUCoreLib.dll') Or !Exists('$(TogetherDll)')"
+           Text="Build requires BepInEx 5, CUCoreLib and Together in the game directory. See README.md." />
+  </Target>
+</Project>

@@ -1,0 +1,106 @@
+{
+  "draftVersion": 4,
+  "slotRolls": [0.8, 0.5, 0.2],
+  "tierWeights": [45, 35, 20],
+  "positiveChance": {
+    "base": 0.5,
+    "intBaseline": 10,
+    "perInt": 0.03,
+    "perIntAboveBaseDifficulty": 0.02,
+    "blueprintPerDifficulty": 0.01,
+    "blueprintCap": 0.05,
+    "minimum": 0.1,
+    "maximum": 0.95,
+    "maximumWithBlueprint": 0.98
+  },
+  "liquidServingMl": 100,
+  "warmingCeilingC": 37,
+  "gradesByLowerBound": {
+    "-21": "黑暗料理",
+    "-8": "劣质",
+    "-4": "粗糙",
+    "0": "普通",
+    "1": "优良",
+    "5": "精品",
+    "9": "杰作"
+  },
+  "groups": {
+    "hungerPercent": {
+      "weight": 20,
+      "pointsMagnitude": [2, 4, 7],
+      "positiveLabel": "扎实",
+      "positiveValues": [15, 30, 50],
+      "negativeLabel": "空心",
+      "negativeValues": [-15, -30, -50]
+    },
+    "hydrationPercent": {
+      "weight": 20,
+      "pointsMagnitude": [2, 4, 7],
+      "positiveLabel": "多汁",
+      "positiveValues": [15, 30, 50],
+      "negativeLabel": "偏干",
+      "negativeValues": [-15, -30, -50]
+    },
+    "decayRatePercent": {
+      "weight": 15,
+      "pointsMagnitude": [2, 4, 7],
+      "positiveLabel": "耐放",
+      "positiveValues": [-25, -40, -60],
+      "negativeLabel": "易腐",
+      "negativeValues": [25, 50, 100]
+    },
+    "happiness": {
+      "weight": 12,
+      "pointsMagnitude": [1, 2, 4],
+      "positiveLabel": "美味",
+      "positiveValues": [1, 2, 3],
+      "negativeLabel": "难吃",
+      "negativeValues": [-1, -2, -3]
+    },
+    "energy": {
+      "weight": 10,
+      "pointsMagnitude": [1, 2, 4],
+      "positiveLabel": "提神",
+      "positiveValues": [2, 4, 6],
+      "negativeLabel": "困倦",
+      "negativeValues": [-2, -4, -6]
+    },
+    "temperatureC": {
+      "weight": 6,
+      "pointsMagnitude": [1, 2, 3],
+      "positiveLabel": "暖胃",
+      "positiveValues": [0.2, 0.3, 0.5],
+      "negativeLabel": "冰凉",
+      "negativeValues": [-0.2, -0.3, -0.5]
+    },
+    "weightGainPercent": {
+      "weight": 7,
+      "pointsMagnitude": [1, 2, 3],
+      "positiveLabel": "营养丰富",
+      "positiveValues": [15, 30, 50],
+      "negativeLabel": "营养不足",
+      "negativeValues": [-15, -30, -50]
+    },
+    "sicknessAmount": {
+      "weight": 10,
+      "pointsMagnitude": [1, 2, 4],
+      "positiveLabel": "易消化",
+      "positiveValues": [-1, -2, -4],
+      "negativeLabel": "难消化",
+      "negativeValues": [1, 2, 4]
+    }
+  },
+  "solidFixedEffectUnit": "acceptedBite",
+  "liquidOverrides": {
+    "water": {
+      "groups": ["hydrationPercent", "happiness", "energy", "temperatureC"]
+    }
+  },
+  "liquidMixing": {
+    "sameId": "volumeWeightedSignedMean",
+    "differentIds": "separateById",
+    "baseMl": 100,
+    "previewSort": "fractionOfTier3",
+    "previewBasis": "nextSip"
+  }
+}

@@ -1,0 +1,206 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Reflection.Emit;
+using System.Security.Cryptography;
+using System.Text;
+using HarmonyLib;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+
+namespace GrayplanetsDelight;
+
+internal sealed class Profile
+{
+    internal readonly string Key;
+    internal readonly bool Denied;
+    internal readonly int Difficulty;
+    internal Profile(Recipe recipe,JObject desc)
+    {
+        Difficulty=recipe.INT;
+        Denied=recipe.isRepair || Catalog.Blocked(desc);
+        using var sha=SHA256.Create();
+        Key=Convert.ToBase64String(sha.ComputeHash(Encoding.UTF8.GetBytes(desc.ToString(Formatting.None))));
+    }
+}
+
+[HarmonyPatch]
+internal static class Craft
+{
+    static readonly Dictionary<RecipeResult,Profile> Profiles=new();
+    internal static readonly HashSet<string> Known=new();
+    internal static bool Legacy;
+    static bool committing;
+    static Session current;
+    static Dictionary<Item,Payload> undo;
+    internal sealed class Session
+    {
+        public RecipeResult Result;
+        public double Probability;
+        public int CookingScore=60;
+        public float Retained=1;
+        public readonly Dictionary<string,Batch> Rolls=new();
+        public Batch Get(string key,int mask)
+        {
+            if(!Rolls.TryGetValue(key,out var value)){
+                value=Plugin.Rules.Roll(mask,Probability,CookingScore);
+                Rolls[key]=value;
+                Plugin.Trace($"Craft {key} p={Probability:P0} score={value?.score??0}");
+            }
+            return value;
+        }
+    }
+    [HarmonyPatch(typeof(Recipes),"SetUpRecipes"),HarmonyPostfix,HarmonyPriority(Priority.Last),HarmonyAfter("net.cucorelib","CasualtiesMP")]
+    static void Setup()
+    {
+        Profiles.Clear(); Known.Clear(); Legacy=false;
+        var export=new JArray();
+        foreach(Recipe recipe in Recipes.recipes){
+            if(recipe?.result==null)continue;
+            try{
+                var desc=Catalog.Describe(recipe);
+                Profiles[recipe.result]=new Profile(recipe,desc);
+                if(Plugin.Export.Value) export.Add(desc);
+            }catch(Exception e){Plugin.Log.LogWarning("Skipped recipe "+recipe.result.id+" "+e.Message);}
+        }
+        if(Plugin.Export.Value)
+            try {File.WriteAllText(Path.Combine(Plugin.Folder,"Recipes.export.json"),export.ToString());}
+            catch(Exception e){Plugin.Log.LogWarning(e.Message);}
+    }
+    internal static void Learn(int index)
+    {
+        if(Recipes.recipes==null || index<0 || index>=Recipes.recipes.Count)return;
+        var r=Recipes.recipes[index];
+        if(r?.result!=null && Profiles.TryGetValue(r.result,out var p)) Known.Add(p.Key);
+    }
+    [HarmonyPatch(typeof(Recipe),"TryMake"),HarmonyPrefix,HarmonyPriority(Priority.First)]
+    static void RegisterRecipe(Recipe __instance) => Register(__instance);
+    internal static void Register(Recipe r)
+    {
+        if(r?.result!=null && !Profiles.ContainsKey(r.result))
+            try {Profiles[r.result]=new Profile(r,Catalog.Describe(r));}
+            catch(Exception e){Plugin.Log.LogWarning(e.Message);}
+    }
+    internal static string[] SavedBlueprints()
+    {
+        if(Legacy && Recipes.recipes!=null)
+            foreach(var r in Recipes.recipes)
+                if(r?.result!=null && r.INT==0 && Profiles.TryGetValue(r.result,out var p) && p.Difficulty>0)
+                    Known.Add(p.Key);
+        return Known.ToArray();
+    }
+    internal static void Start(RecipeResult result,int requirement,Body body,out Session previous)
+    {
+        previous=current; current=null;
+        if(Online.Client || !body || result==null || !Profiles.TryGetValue(result,out var p) || p.Denied)return;
+        bool learned=requirement==0 && (Known.Contains(p.Key) || (Legacy && p.Difficulty>0));
+        if(learned)Known.Add(p.Key);
+        int score=Cooking.ScoreFor(result,body);
+        current=new Session{Result=result,CookingScore=score,Probability=Plugin.Rules.Chance(body.skills.INT,p.Difficulty,learned,score)};
+        var ticket=Cooking.Remote??Cooking.Local;
+        if(ticket?.Spilled==true && ticket.Body==body && ticket.Recipe.result==result){
+            var rules=AccidentSettings.Local;
+            current.Retained=1-Mathf.Lerp(rules.MinLoss,rules.MaxLoss,(float)spillRandom.NextDouble());
+        }
+        if(score!=60) Plugin.Trace($"Cooking {result.id} score={score} chance={current.Probability:P2}");
+    }
+    [HarmonyPatch(typeof(RecipeResult),"SpawnResult"),HarmonyPrefix,HarmonyPriority(Priority.First),HarmonyBefore("net.cucorelib")]
+    static void Begin(RecipeResult __instance,int __0,out Session __state) =>
+        Start(__instance,__0,PlayerCamera.main?.body,out __state);
+    static void BeginMP(int __0,RecipeResult __1,Body __2,out Session __state) => Start(__1,__0,__2,out __state);
+    [HarmonyPatch(typeof(RecipeResult),"SpawnResult"),HarmonyFinalizer]
+    internal static void End(Session __state) => current=__state;
+
+    // Only intercept result creation. A pickup outside the short spawn scope is never graded.
+    [HarmonyPatch(typeof(Body),"AutoPickUpItem"),HarmonyPrefix,HarmonyPriority(Priority.First)]
+    internal static void Pick(Item __0)
+    {
+        var s=current;
+        if(s==null || s.Result.isLiquid || !__0 || s.Result.id!=__0.id)return;
+        if(__0.TryGetComponent<WaterContainerItem>(out var bottle)){
+            if(s.Result.dontDrainResultLiquid && bottle.stack!=null)
+                foreach(var row in bottle.stack)
+                    if(row.amount>0 && Catalog.Liquids.TryGetValue(row.liquidId,out var m))
+                        Quality.SetLiquid(__0,row.liquidId,s.Get("L:"+row.liquidId,m));
+        } else if(Catalog.Items.TryGetValue(__0.id,out var mask)){
+            if(__0.Stats.rotSpeed<=0)mask &= ~4;
+            Quality.SetSolid(__0,s.Get("I:"+__0.id,mask));
+        }
+    }
+    internal static Batch Incoming(string id)
+    {
+        var s=current;
+        return s!=null && s.Result.isLiquid && s.Result.id==id && Catalog.Liquids.TryGetValue(id,out var m)
+            ? s.Get("L:"+id,m) : null;
+    }
+    static readonly System.Random spillRandom=new();
+    // Both game versions multiply resultCondition by the native yield before
+    // checking capacity and before filling either bottle. Never change the recipe.
+    internal static float Yield(float amount)
+    {
+        if(current==null || current.Retained>=1)return amount;
+        return Math.Min(amount,current.Result.resultCondition*current.Retained);
+    }
+    // Redirect only the old-bottle candidate check. The actual AddLiquid still sees normal capacity.
+    static float Available(WaterContainerItem w)
+    {
+        float space=w.SpaceLeft;
+        if(!Plugin.Protect.Value || Online.Client || w.stack.Count!=1)return space;
+        string id=w.stack[0].liquidId;
+        var old=Quality.Liquid(w.GetComponent<Item>(),id);
+        var src=Incoming(id);
+        if((Plugin.Rules.Grade(old?.score??0)>=5 || Plugin.Rules.Grade(src?.score??0)>=5) && !Batch.Equal(old,src))return -1f;
+        return space;
+    }
+    [HarmonyPatch(typeof(RecipeResult),"SpawnResult"),HarmonyTranspiler]
+    static IEnumerable<CodeInstruction> Protect(IEnumerable<CodeInstruction> instructions)
+    {
+        var target=AccessTools.PropertyGetter(typeof(WaterContainerItem),"SpaceLeft");
+        int n=0,adjusted=0,look=0;
+        var field=AccessTools.Field(typeof(RecipeResult),"resultCondition");
+        foreach(var c in instructions){
+            if(c.LoadsField(field))look=4;
+            if(c.Calls(target)){ c.opcode=OpCodes.Call;c.operand=AccessTools.Method(typeof(Craft),nameof(Available));n++; }
+            yield return c;
+            if(look>0 && --look>0 && c.opcode==OpCodes.Mul){
+                yield return CodeInstruction.Call(typeof(Craft),nameof(Yield));
+                adjusted++;look=0;
+            }
+        }
+        if(adjusted<3)Plugin.Log.LogWarning("Unexpected yield count "+adjusted);
+        if(n!=1)Plugin.Log.LogWarning("Unexpected bottle check count "+n);
+    }
+
+    // Together can undo a spawned result if spending ingredients failed.
+    internal static void BeforeChange(Item it)
+    {
+        if(committing && undo!=null && !undo.ContainsKey(it))undo[it]=Quality.Get(it)?.Clone();
+    }
+    static void Transaction(Recipe __3)
+    {
+        Register(__3);committing=true;undo=new Dictionary<Item,Payload>();
+    }
+    static void Accepted() => committing=false;
+    static void Finish()
+    {
+        var restore=committing;committing=false;
+        if(restore && undo!=null)foreach(var pair in undo)if(pair.Key) Quality.Set(pair.Key,pair.Value);
+        undo=null;
+    }
+    static void Note(int __0) => Learn(__0);
+    internal static void Install()
+    {
+        HarmonyMethod Patch(string name)=>Plugin.Hook(typeof(Craft),name);
+        MethodInfo M(string type,string name)=>AccessTools.Method("Together."+type+":"+name)??throw new MissingMethodException(type,name);
+        Plugin.H.Patch(M("PlayerCamera_TryCraft_MultiplayerPatch","RecipeResult_SpawnResult"),
+            prefix:Patch(nameof(BeginMP)),transpiler:Patch(nameof(Protect)),finalizer:Patch(nameof(End)));
+        Plugin.H.Patch(M("CraftCommit","Commit"),prefix:Patch(nameof(Transaction)),finalizer:Patch(nameof(Finish)));
+        Plugin.H.Patch(M("CraftCommit","AcceptRewards"),prefix:Patch(nameof(Accepted)));
+        Plugin.H.Patch(M("PlayerCheckpoint","NoteBlueprint"),postfix:Patch(nameof(Note)));
+        Plugin.H.Patch(M("ItemSync","BetterUseItem"),transpiler:Plugin.Hook(typeof(Eating),nameof(Eating.Redirect)));
+        Plugin.Log.LogInfo("Together craft, rollback, blueprint and BetterUseItem integrated.");
+    }
+}

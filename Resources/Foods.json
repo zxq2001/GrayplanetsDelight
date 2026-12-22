@@ -1,0 +1,96 @@
+{
+  "items": {
+    "bread": {"effects": ["hunger", "decay", "hydration", "nutrition"]},
+    "cake": {"effects": ["hunger", "decay", "nutrition"]},
+    "geofruit": {"effects": ["hunger", "decay", "hydration", "nutrition"]},
+    "frigiantfruit": {"effects": ["hunger", "decay", "hydration", "nutrition"]},
+    "popfruit": {"effects": ["hunger", "decay", "hydration", "nutrition"]},
+    "spicevineleaf": {"effects": ["hunger", "decay", "nutrition"]},
+    "helluce": {"effects": ["hunger", "decay", "nutrition"]},
+    "heatfernsponge": {"effects": ["hunger", "decay", "nutrition"]},
+    "banana": {"effects": ["hunger", "decay", "hydration", "nutrition"]},
+    "foliagemeal": {"effects": ["hunger", "decay", "hydration"]},
+    "burger": {"effects": ["hunger", "decay", "nutrition"]},
+    "pancake": {"effects": ["hunger", "decay", "nutrition"]},
+    "pizzaslice": {"effects": ["hunger", "decay", "nutrition"]},
+    "bucketofchicken": {"effects": ["hunger", "decay", "nutrition"]},
+    "popcorn": {"effects": ["hunger", "decay", "nutrition"]},
+    "steak": {"effects": ["hunger", "decay", "nutrition"]},
+    "pemmican": {"effects": ["hunger", "decay", "nutrition"]},
+    "cookies": {"effects": ["hunger", "decay", "nutrition"]},
+    "chips": {"effects": ["hunger", "decay", "nutrition"]},
+    "cereal": {"effects": ["hunger", "decay", "nutrition"]},
+    "dogfood": {"effects": ["hunger", "decay", "nutrition"]},
+    "hardcandy": {"effects": ["hunger", "decay", "nutrition"]},
+    "fleshchunk": {"effects": ["hunger", "decay", "nutrition"]},
+    "candybar": {"effects": ["hunger", "decay", "nutrition"]},
+    "chocolatebar": {"effects": ["hunger", "decay", "nutrition"]},
+    "paprikash": {"effects": ["hunger", "decay", "nutrition"]},
+    "browncap": {"effects": ["hunger", "decay"]},
+    "funguschunk": {"effects": ["hunger", "decay", "nutrition"]},
+    "nutrientbar": {"effects": ["hunger", "decay", "nutrition"]},
+    "experimentflesh": {"effects": ["hunger", "decay", "nutrition"]},
+    "animalflesh": {"effects": ["hunger", "decay", "nutrition"]},
+    "cookedanimalflesh": {"effects": ["hunger", "decay", "nutrition"]},
+    "internalorgans": {"effects": ["hunger", "decay", "nutrition"]},
+    "blobflesh": {"effects": ["hunger", "decay", "nutrition"]},
+    "cactusflesh": {"effects": ["hunger", "decay", "nutrition"]},
+    "mushpear": {"effects": ["hunger", "decay", "hydration"]}
+  },
+  "liquids": {
+    "water": {"effects": ["hydration"], "hunger100": 0, "water100": 9},
+    "carbonatedwater": {"effects": ["hydration"], "hunger100": 0, "water100": 9},
+    "ketchup": {"effects": ["hydration", "hunger", "nutrition"], "hunger100": 8, "water100": 6},
+    "milk": {"effects": ["hydration", "hunger", "nutrition"], "hunger100": 3, "water100": 9},
+    "applejuice": {"effects": ["hydration"], "hunger100": 0, "water100": 9},
+    "orangejuice": {"effects": ["hydration"], "hunger100": 0, "water100": 9},
+    "lemonade": {"effects": ["hydration"], "hunger100": 0, "water100": 9},
+    "icetea": {"effects": ["hydration"], "hunger100": 0, "water100": 9},
+    "soup": {"effects": ["hydration", "hunger", "nutrition"], "hunger100": 10, "water100": 9},
+    "chocolatemilk": {"effects": ["hydration", "hunger", "nutrition"], "hunger100": 2.5, "water100": 9},
+    "cereal": {"effects": ["hydration", "hunger", "nutrition"], "hunger100": 6, "water100": 7.5},
+    "coffee": {"effects": ["hydration"], "hunger100": 0, "water100": 12},
+    "energydrink": {"effects": ["hydration"], "hunger100": 0, "water100": 9},
+    "sportsdrink": {"effects": ["hydration"], "hunger100": 0, "water100": 13},
+    "oliveoil": {"effects": ["hydration", "hunger", "nutrition"], "hunger100": 8, "water100": 3},
+    "hotsauce": {"effects": ["hydration", "hunger", "nutrition"], "hunger100": 5, "water100": 4},
+    "icecream": {"effects": ["hydration", "hunger", "nutrition"], "hunger100": 6, "water100": 6},
+    "yogurt": {"effects": ["hydration", "hunger", "nutrition"], "hunger100": 9, "water100": 4},
+    "soda": {"effects": ["hydration"], "hunger100": 0, "water100": 9},
+    "fat": {"effects": ["hydration", "hunger", "nutrition"], "hunger100": 5, "water100": 4},
+    "producejuice": {"effects": ["hydration", "hunger", "nutrition"], "hunger100": 2, "water100": 8.5},
+    "refinedjuice": {"effects": ["hydration", "hunger", "nutrition"], "hunger100": 2.5, "water100": 9.5}
+  },
+  "sipMl": {
+    "sodiumnitroprusside": 50,
+    "vasopressin": 50,
+    "amiodarone": 50,
+    "keratinbooster": 50,
+    "naltrexone": 20,
+    "braingrow": 20,
+    "antidepressants": 20,
+    "antibiotics": 20,
+    "antirad": 20,
+    "painkillers": 10,
+    "sleepingpills": 5
+  },
+  "recipeBlacklist": [
+  {
+    "result": {
+      "liquidId": "milk",
+      "ml": 500,
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "liquidQuality": "water",
+        "amount": 470
+      },
+      {
+        "liquidId": "powderedmilk",
+        "ml": 30
+      }
+    ]
+  }
+]
+}
