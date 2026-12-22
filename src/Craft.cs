@@ -42,6 +42,8 @@ internal static class Craft
         public double Probability;
         public int CookingScore=60;
         public float Retained=1;
+        internal Cooking.Ticket Ticket;
+        internal bool Produced;
         public readonly Dictionary<string,Batch> Rolls=new();
         public Batch Get(string key,int mask)
         {
@@ -101,9 +103,13 @@ internal static class Craft
         int score=Cooking.ScoreFor(result,body);
         current=new Session{Result=result,CookingScore=score,Probability=Plugin.Rules.Chance(body.skills.INT,p.Difficulty,learned,score)};
         var ticket=Cooking.Remote??Cooking.Local;
-        if(ticket?.Spilled==true && ticket.Body==body && ticket.Recipe.result==result){
-            var rules=AccidentSettings.Local;
-            current.Retained=1-Mathf.Lerp(rules.MinLoss,rules.MaxLoss,(float)spillRandom.NextDouble());
+        if(ticket!=null && ticket.Body==body && ticket.Recipe.result==result){
+            current.Ticket=ticket;
+            ticket.SpawnAttempts++;
+            if(ticket.Spilled){
+                var rules=AccidentSettings.Local;
+                current.Retained=1-Mathf.Lerp(rules.MinLoss,rules.MaxLoss,(float)spillRandom.NextDouble());
+            }
         }
         if(score!=60) Plugin.Trace($"Cooking {result.id} score={score} chance={current.Probability:P2}");
     }
@@ -111,6 +117,16 @@ internal static class Craft
     static void Begin(RecipeResult __instance,int __0,out Session __state) =>
         Start(__instance,__0,PlayerCamera.main?.body,out __state);
     static void BeginMP(int __0,RecipeResult __1,Body __2,out Session __state) => Start(__1,__0,__2,out __state);
+    [HarmonyPatch(typeof(RecipeResult),"SpawnResult"),HarmonyPostfix]
+    static void Spawned(bool __runOriginal)
+    {
+        if(__runOriginal && current?.Ticket!=null && !current.Produced)
+            Cooking.Notify(current.Ticket,"craft.empty");
+    }
+    internal static void LiquidAdded(string id)
+    {
+        if(current!=null && current.Result.isLiquid && current.Result.id==id)current.Produced=true;
+    }
     [HarmonyPatch(typeof(RecipeResult),"SpawnResult"),HarmonyFinalizer]
     internal static void End(Session __state) => current=__state;
 
@@ -120,6 +136,7 @@ internal static class Craft
     {
         var s=current;
         if(s==null || s.Result.isLiquid || !__0 || s.Result.id!=__0.id)return;
+        s.Produced=true;
         if(__0.TryGetComponent<WaterContainerItem>(out var bottle)){
             if(s.Result.dontDrainResultLiquid && bottle.stack!=null)
                 foreach(var row in bottle.stack)
@@ -196,7 +213,8 @@ internal static class Craft
         HarmonyMethod Patch(string name)=>Plugin.Hook(typeof(Craft),name);
         MethodInfo M(string type,string name)=>AccessTools.Method("Together."+type+":"+name)??throw new MissingMethodException(type,name);
         Plugin.H.Patch(M("PlayerCamera_TryCraft_MultiplayerPatch","RecipeResult_SpawnResult"),
-            prefix:Patch(nameof(BeginMP)),transpiler:Patch(nameof(Protect)),finalizer:Patch(nameof(End)));
+            prefix:Patch(nameof(BeginMP)),postfix:Patch(nameof(Spawned)),transpiler:Patch(nameof(Protect)),
+            finalizer:Patch(nameof(End)),ilmanipulator:null);
         Plugin.H.Patch(M("CraftCommit","Commit"),prefix:Patch(nameof(Transaction)),finalizer:Patch(nameof(Finish)));
         Plugin.H.Patch(M("CraftCommit","AcceptRewards"),prefix:Patch(nameof(Accepted)));
         Plugin.H.Patch(M("PlayerCheckpoint","NoteBlueprint"),postfix:Patch(nameof(Note)));

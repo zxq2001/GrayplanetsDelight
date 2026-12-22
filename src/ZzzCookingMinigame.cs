@@ -319,7 +319,7 @@ internal sealed partial class ZzzCookingMinigame : Minigame
             if(nutrient.Done){finished=true;score=nutrient.Score;}
             else{
                 if(before!=nutrient.Phase && nutrient.Phase==BarPath.Stage.Press)
-                    game.guideText.text=L.T("bar.press");
+                    game.guideText.text=L.F("bar.press",L.Attack());
                 view.FormBar(nutrient,game.handPos);
             }
         }

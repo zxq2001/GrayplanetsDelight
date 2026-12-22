@@ -128,6 +128,7 @@ internal static class LiquidFlow
     {
         if(!(__result>0) || Online.Client || string.IsNullOrEmpty(__0))return;
         var item=__instance.GetComponent<Item>();
+        Craft.LiquidAdded(__0);
         var old=Quality.Liquid(item,__0);
         Batch incoming=null;
         if(Source!=null && (Source.Target==null || Source.Target==__instance)){

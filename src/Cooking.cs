@@ -16,6 +16,8 @@ internal static class Cooking
         internal readonly int Score;
         internal readonly Accident Kind;
         internal readonly long GameId;
+        internal int SpawnAttempts;
+        internal bool Notified;
         internal bool Spilled=>KitchenInjury.Spill(Kind);
         internal Ticket(Body body,Recipe recipe,int score,Accident kind=Accident.None,long id=0){
             Body=body;Recipe=recipe;Score=score;Kind=kind;GameId=id;
@@ -78,7 +80,58 @@ internal static class Cooking
         var module=AccessTools.TypeByName("QoL_Unknown.CraftingModule");
         if(module!=null)amountField=AccessTools.Field(module,"selectedAmount");
         var run=AccessTools.Method(runner,"Run");
-        if(run!=null)Plugin.H.Patch(run,prefix:Plugin.Hook(typeof(Cooking),nameof(Bulk)));
+        if(run!=null)Plugin.H.Patch(run,prefix:Plugin.Hook(typeof(Cooking),nameof(Bulk)),
+            postfix:Plugin.Hook(typeof(Cooking),nameof(BulkResult)));
+    }
+    static void BulkResult(object __1,bool __result)
+    {
+        if(!__result && Local!=null && __1!=null &&
+           AccessTools.Field(__1.GetType(),"FinalRecipe")?.GetValue(__1)==Local.Recipe)
+            Missing(Local);
+    }
+
+    // Stock TryMake returns void. An actual call that never reached SpawnResult
+    // failed validation before spending. Avoid inferring success from held items.
+    [HarmonyPatch(typeof(Recipe),nameof(Recipe.TryMake)),HarmonyPrefix]
+    static void BeforeMake(out int __state)=>__state=Local?.SpawnAttempts??-1;
+
+    [HarmonyPatch(typeof(Recipe),nameof(Recipe.TryMake)),HarmonyPostfix]
+    static void AfterMake(Recipe __instance,int __state,bool __runOriginal)
+    {
+        if(__runOriginal && Local!=null && __instance==Local.Recipe && Local.SpawnAttempts==__state)
+            Missing(Local);
+    }
+    static void Missing(Ticket ticket)
+    {
+        if(ticket.Notified || !PlayerCamera.main || PlayerCamera.main.body!=ticket.Body)return;
+        string message="craft.failed";
+        try{
+            // Same matching rules as the recipe panel, including nearby items and QoL.
+            var r=ticket.Recipe;
+            var matches=r.GetItemsForRecipeThorough();
+            if(matches!=null && matches.Count==r.items.Count){
+                for(int i=0;i<matches.Count;i++){
+                    if(matches[i])continue;
+                    message="craft.missing";
+                    if(r.items[i].quality?.id=="heatsource"){
+                        message="craft.noHeat";
+                        break;
+                    }
+                }
+            }
+        }catch(Exception e){Plugin.Trace("Could not identify missing ingredient: "+e.Message);}
+        Notify(ticket,message);
+    }
+    internal static void Notify(Ticket ticket,string key)
+    {
+        if(ticket.Notified)return;
+        ticket.Notified=true;
+        // A missing UI or a disconnected peer must never break recipe settlement.
+        try{
+            if(ticket==Remote)KitchenNetwork.SendFailure(ticket.Body);
+            else if(PlayerCamera.main && PlayerCamera.main.body==ticket.Body)
+                PlayerCamera.main.DoAlert(L.T(key),false);
+        }catch(Exception e){Plugin.Log.LogWarning("Cooking alert unavailable: "+e.Message);}
     }
     static bool Bulk(PlayerCamera __0,object __1,ref bool __result)
     {

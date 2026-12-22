@@ -36,11 +36,16 @@ internal static class KitchenInjury
         var limb=body.limbs[index];
         if(limb.prostheticInfo.hasProsthetic)return;
         var (skin,muscle,bleed,pain)=a switch {
-            Accident.Cut=>(10,0,1.5f,8), Accident.DeepCut=>(18,0,3f,15),
-            Accident.Blow=>(3,5,0f,12), Accident.HeavyBlow=>(5,10,0f,20),
-            Accident.Pancake=>(8,1,0f,10), Accident.Fat=>(10,2,0f,12),
-            Accident.Fire=>(12,3,0f,15), Accident.Soup=>(14,3,0f,15),
-            Accident.Juice=>(12,2,0f,12), _=>(0,0,0f,0)
+            Accident.Cut=>(18,2,3f,16),
+            Accident.DeepCut=>(32,8,6f,30),
+            Accident.Blow=>(6,14,0f,22),
+            Accident.HeavyBlow=>(12,28,0f,38),
+            Accident.Pancake=>(15,2,0f,20),
+            Accident.Fat=>(22,4,0f,26),
+            Accident.Fire=>(28,7,0f,35),
+            Accident.Soup=>(30,6,0f,32),
+            Accident.Juice=>(24,4,0f,27),
+            _=>(0,0,0f,0)
         };
         limb.skinHealth=Mathf.Max(0,limb.skinHealth-skin*rules.Damage);
         limb.muscleHealth=Mathf.Max(0,limb.muscleHealth-muscle*rules.Damage);
@@ -134,7 +139,10 @@ internal sealed partial class KitchenView
     Vector2[] initialPieces;
     Vector2 initialPaw,initialSupport,initialTool;
     UnityEngine.UI.Image[] drops;
-    void Spray(Vector2 from,Vector2 direction,float progress,Color tint)
+    // The player BleedParticle prefab uses a random start color between these two endpoints.
+    static readonly Color BloodDark=new Color32(226,147,0,255);
+    static readonly Color BloodLight=new Color32(255,201,0,255);
+    void Spray(Vector2 from,Vector2 direction,float progress,bool blood=false)
     {
         if(drops==null){
             drops=new UnityEngine.UI.Image[22];
@@ -146,7 +154,10 @@ internal sealed partial class KitchenView
             var v=(Vector2)(Quaternion.Euler(0,0,i*137)*Vector3.right);
             drop.rectTransform.anchoredPosition=from+(direction+v*(50+i*13%120))*progress+Vector2.down*(170*progress*progress);
             drop.rectTransform.localRotation=Quaternion.Euler(0,0,i*131+progress*270);
-            drop.color=new Color(tint.r,tint.g,tint.b,1-progress);
+            // Keep each droplet's color stable throughout the animation.
+            Color tint=blood?Color.Lerp(BloodDark,BloodLight,(i*13%drops.Length)/(drops.Length-1f)):Color.white;
+            tint.a=1-progress;
+            drop.color=tint;
         }
     }
     KitchenParticles wisps;
@@ -205,8 +216,8 @@ internal sealed partial class KitchenView
             for(int i=0;i<pieces.Length;i++)
                 pieces[i].anchoredPosition=initialPieces[i]*(1-flow)+direction*(flow*(370+i*12))+Vector2.Perpendicular(direction)*((i-3)*47*flow)+Vector2.down*flow*flow*162;
             vapor.Tick(.016f,1+flow,0,0);
-            Spray(direction*196,direction*310,flow,Color.white);
+            Spray(direction*196,direction*310,flow);
         }else if(!cancel || a is Accident.Cut or Accident.DeepCut)
-            Spray(cancel?initialSupport:initialPaw,Vector2.up*75,t,cancel?new Color(.56f,.07f,.04f):Color.white);
+            Spray(cancel?initialSupport:initialPaw,Vector2.up*75,t,blood:cancel);
     }
 }

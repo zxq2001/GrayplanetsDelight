@@ -11,6 +11,7 @@ namespace GrayplanetsDelight;
 // Client messages never name a victim, limb, damage amount or yield percentage.
 internal static class KitchenNetwork
 {
+    const string Failure=Plugin.Id+".noProduct";
     const string Policy=Plugin.Id+".rules2",Report=Plugin.Id+".event2";
     internal sealed class Session
     {
@@ -36,6 +37,20 @@ internal static class KitchenNetwork
         Bridge.RegisterServerHandler(Policy,SendPolicy);
         Bridge.RegisterClientHandler(Policy,ReceivePolicy);
         Bridge.RegisterServerHandler(Report,ReceiveEvent);
+        Bridge.RegisterClientHandler(Failure,ReceiveFailure);
+    }
+    // Together already shows denials. An accepted recipe can still roll no product.
+    internal static void SendFailure(Body body)
+    {
+        if(!Net.IsRunning || !Net.IsServer || !sessions.TryGetValue(body,out var session))return;
+        var player=ScavPlayer.GetPlayerFromBody(body);
+        if(player && !player.IsLocal)Bridge.SendToClient(player.playerId.id,Failure,new JValue(session.Key));
+    }
+    static void ReceiveFailure(JToken value)
+    {
+        var cam=PlayerCamera.main;
+        if(Online.Client && cam && Ready(cam.body) && value?.Type==JTokenType.Integer && (long)value==key)
+            cam.DoAlert(L.T("craft.empty"),false);
     }
     internal static void Reset()
     {
