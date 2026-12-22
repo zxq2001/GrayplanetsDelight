@@ -69,7 +69,7 @@ internal sealed class WrapPath
     internal bool Alarm {get;private set;}
     internal bool Placed {get;private set;}
     internal int Score=>(weighted+5)/10;
-    internal string Hint=>late?"超时":hint;
+    internal string Hint=>late?L.T("hint.time"):hint;
     Vector2 Constrain(Vector2 point)=>Index==0?point:Leaves[Current.Leaf].Constrain(point);
     internal Vector2 Landing=>Constrain(Current.Position+Vector2.ClampMagnitude(velocity*(Index==0?.045f*(1+.4f*LimbPenalty):.019f*(1+.15f*LimbPenalty)),21));
 
@@ -131,7 +131,7 @@ internal sealed class WrapPath
         if(!Held && down && held){
             var step=Current;
             if(Vector2.Distance(hand,step.Start)>(Index==0?39:19)){
-                Message(Index==0?"先拿起果实":"捏住亮圈里的叶尖");
+                Message(Index==0?L.T("wrap.pick"):L.T("wrap.tip"));
                 return;
             }
             started=Held=true;
@@ -154,7 +154,7 @@ internal sealed class WrapPath
         if(!success){
             misses++;
             bool tight=Vector2.Dot(slide-step.Target,(step.Target-step.Start).normalized)>16;
-            Message(Index==0?"果实滑开了":tight?"拉得太紧":"叶片弹开了");
+            Message(Index==0?L.T("wrap.slip"):tight?L.T("wrap.tight"):L.T("wrap.bounce"));
             settled=step.Start;
             return;
         }
@@ -168,7 +168,7 @@ internal sealed class WrapPath
         if(Index==0){
             for(int i=1;i<4;i++)Steps[i].Target+=(settled-step.Target)*.68f;
         }
-        Message(late?"超时":Index==3?"":Index!=0 && score<60?"有些松":"完美",.36f);
+        Message(late?L.T("hint.time"):Index==3?"":Index!=0 && score<60?L.T("wrap.loose"):L.T("hint.perfect"),.36f);
         Placed=true;
         started=late=false;
         elapsed=0;

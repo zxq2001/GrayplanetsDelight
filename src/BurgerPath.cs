@@ -41,9 +41,9 @@ internal sealed class BurgerPath
     float carry,delay,timer,loss,fall,notice,arm,waste,wet;
     bool late,closing,blocked,pressing;
     string message;
-    internal string Hint=>Stage==3?(Score>=92?"完美":Score>=75?"不错":""):
-        notice>0?message:Stage==1?(closing||pressing?"":"均匀涂抹"):Falling?"":!Grab?(Stage==0?"抓起肉饼":"抓住面包"):
-        velocity.magnitude>440?"慢一点":"对准中心";
+    internal string Hint=>Stage==3?(Score>=92?L.T("hint.perfect"):Score>=75?L.T("hint.good"):""):
+        notice>0?message:Stage==1?(closing||pressing?"":L.T("burger.spread")):Falling?"":!Grab?(Stage==0?L.T("burger.lift"):L.T("burger.bun")):
+        velocity.magnitude>440?L.T("hint.slow"):L.T("burger.center");
     internal BurgerPath(System.Random rng){
         side=rng.Next(2)==0?-1:1;Spawn();last=Hand=Food;
     }
@@ -64,7 +64,7 @@ internal sealed class BurgerPath
                 var d=hand-Food;
                 if(new Vector2(d.x/96,(d.y+13)/59).sqrMagnitude<=1.124f){
                     Grab=true;offset=-d;late=false;timer=notice=0;
-                }else Say(Stage==0?"抓住肉饼":"抓住面包");
+                }else Say(Stage==0?L.T("burger.grab"):L.T("burger.bun"));
             }
             if(Grab&&!held){
                 Grab=false;Falling=true;fall=0;start=Food;
@@ -87,7 +87,7 @@ internal sealed class BurgerPath
     void Drag(){
         timer+=Dt;
         if(timer>(Stage==0?1.5f:1.4f)){
-            if(!late)Say("超时",.57f);
+            if(!late)Say(L.T("hint.time"),.57f);
             late=true;loss=Mathf.Min(14,loss+Dt*10);
         }
         var a=(Hand+offset-Food)*(Stage==0?315:400)-velocity*(Stage==0?27:31);
@@ -105,13 +105,13 @@ internal sealed class BurgerPath
         if(u<1)return;
         var d=Food-Goal;d.y*=1.45f;float e=d.magnitude/186;
         if(e>.25f){
-            Say("放偏了，重新放置",.7f);loss=Mathf.Min(10,loss+4);delay=.28f;
+            Say(L.T("burger.retry"),.7f);loss=Mathf.Min(10,loss+4);delay=.28f;
             Falling=false;velocity=Vector2.zero;Food=rest;Angle=0;return;
         }
         if(Stage==0){
             int i=1;while(i<6&&e>errors[i])i++;
             Score=Mathf.Max(0,Mathf.RoundToInt(Mathf.Lerp(points[i-1],points[i],Mathf.InverseLerp(errors[i-1],errors[i],e))-loss));
-            Meat=Food-Vector2.up*20;Say(Score>=24?"完美":Score>=16?"不错":"稍微偏了");
+            Meat=Food-Vector2.up*20;Say(Score>=24?L.T("hint.perfect"):Score>=16?L.T("hint.good"):L.T("burger.off"));
         }else{
             var delta=Food-Meat;delta.y*=1.5f;
             Score+=Mathf.Max(0,Mathf.RoundToInt(15*Mathf.Clamp01(1-(e-.025f)/.23f)+10*Mathf.Clamp01(1-(delta.magnitude-5)/50)+5*Mathf.Clamp01(1-(velocity.magnitude-22)/230)-loss));
@@ -143,7 +143,7 @@ internal sealed class BurgerPath
             Field[i]+=drop.Mass*area*1.15f*a/(90*Mathf.PI);
         }
         float leak=outside/sum;waste+=drop.Mass*leak;
-        if(leak>.52f&&notice<=0)Say("洒出来了",.35f);
+        if(leak>.52f&&notice<=0)Say(L.T("hint.spill"),.35f);
         if(leak>.24f&&Drops.Count>0&&(Drips.Count==0||Time-Drips[Drips.Count-1].Time>.04f))Drips.Add(drop);
         wet=.25f;Revision++;
     }
@@ -173,6 +173,6 @@ internal sealed class BurgerPath
         float even=Mathf.Clamp01(1-(deviation/Mathf.Max(mass,1e-8f)-.22f)/.68f)*Mathf.Clamp01(cov/.4f);
         float clean=total>0?Mathf.Clamp01(1-3*waste/Mathf.Max(1-Stock,1e-8f)):0;
         int grade=Mathf.RoundToInt(18*Mathf.Clamp01(cov/.8f)+19*even+8*clean);
-        Score+=grade;Say(grade>=41?"完美":grade>=30?"不错":"盖上面包");Next();
+        Score+=grade;Say(grade>=41?L.T("hint.perfect"):grade>=30?L.T("hint.good"):L.T("burger.cover"));Next();
     }
 }

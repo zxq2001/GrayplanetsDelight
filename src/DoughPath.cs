@@ -73,7 +73,7 @@ internal sealed class DoughPath
         elapsed=noticeTime=stable=peak=Seal=Fold=0;
         misses=0;
         timed=late=Sealing=Folding=Held=false;
-        Hint="从圆点起手";
+        Hint=L.T("bread.start");
     }
     void Show(string text,float seconds)
     {
@@ -105,7 +105,7 @@ internal sealed class DoughPath
         if(!Held)return;
         Vector2 delta=hand-Center;
         float x=Vector2.Dot(delta,Axis),y=Vector2.Dot(delta,Across);
-        if(Mathf.Abs(y)>70 || x< -90){Miss("沿箭头推，再折回白圈");return;}
+        if(Mathf.Abs(y)>70 || x< -90){Miss(L.T("bread.direction"));return;}
         // Viscous lag acts on the dough, after the native paw simulation.
         // Relax the resistance on the return stroke to allow fine adjustments.
         float tau=Folding?.047f:.036f+.011f*Index+.042f*Extension;
@@ -118,12 +118,12 @@ internal sealed class DoughPath
             if(strain>=.12f){
                 tears++;Torn=Sealing=true;Held=false;
                 nextTurn=Index<2?turn*Range(1.88f,2.32f):0;
-                Hint="面团撕裂了";
+                Hint=L.T("bread.tear");
                 return;
             }
             if(x>52){error+=Mathf.Abs(y)*dt;samples+=dt;}
             if(peak>Reach-Width*1.8f && Length<peak-6 && x<Reach-12)Folding=true;
-            else if(peak>58 && x<39 && peak<=Reach-Width*1.8f){Miss("再拉长些");return;}
+            else if(peak>58 && x<39 && peak<=Reach-Width*1.8f){Miss(L.T("bread.more"));return;}
         }
         if(!Folding)return;
         float goal=Vector2.Dot(Target-Center,Axis);
@@ -134,9 +134,9 @@ internal sealed class DoughPath
     }
     void Release(Vector2 hand)
     {
-        if(!Folding){Miss("推至白弧再折回");return;}
+        if(!Folding){Miss(L.T("bread.arc"));return;}
         float distance=Vector2.Distance(Target,Contact);
-        if(distance>Radius || Vector2.Distance(Target,hand)>Radius+4){Miss("在白圈内松手");return;}
+        if(distance>Radius || Vector2.Distance(Target,hand)>Radius+4){Miss(L.T("bread.drop"));return;}
         float length=1-Mathf.InverseLerp(.4f*Width,1.95f*Width,Mathf.Abs(peak-Reach));
         float direction=1-Mathf.InverseLerp(5,31,error/Mathf.Max(.001f,samples));
         float landing=1-Mathf.InverseLerp(5,Radius,distance);
@@ -145,8 +145,8 @@ internal sealed class DoughPath
         total+=points;
         Held=false;Sealing=Placed=true;
         nextTurn=Index<2?turn*Range(1.88f,2.32f):0;
-        Hint=late?"超时":points>=94?"完美":Overpulled?"拉得太长":peak<Reach-Width?"拉得太短":
-            Pressure<1?"再压稳些":"不错";
+        Hint=late?L.T("hint.time"):points>=94?L.T("hint.perfect"):Overpulled?L.T("bread.long"):peak<Reach-Width?L.T("bread.short"):
+            Pressure<1?L.T("bread.hold"):L.T("hint.good");
     }
     internal void Advance(Vector2 hand,bool click,bool held,float dt)
     {
@@ -166,19 +166,19 @@ internal sealed class DoughPath
         noticeTime-=dt;
         if(timed){
             elapsed+=dt;
-            if(!late && elapsed>Limit){late=Alert=true;Show("超时",.38f);}
+            if(!late && elapsed>Limit){late=Alert=true;Show(L.T("hint.time"),.38f);}
         }
         if(click && held && !Held){
             if(Vector2.Distance(hand,Start)<=23){
                 Held=timed=true;
                 Contact=Start;peak=34;
                 samples=error=stable=Fold=noticeTime=0;
-            }else Show("从圆点起手",.4f);
+            }else Show(L.T("bread.start"),.4f);
         }
         if(Held && !held)Release(hand);
         if(Sealing)return;
-        Hint=noticeTime>0?notice:!Held?"从圆点起手":
-            !Folding?(Overpulled?"拉得太长，往回折":ShowTarget?"往回折":"向外推"):
-            Vector2.Distance(Contact,Target)>Radius?"折回白圈":Pressure<1?"":"松手";
+        Hint=noticeTime>0?notice:!Held?L.T("bread.start"):
+            !Folding?(Overpulled?L.T("bread.over"):ShowTarget?L.T("bread.fold"):L.T("bread.push")):
+            Vector2.Distance(Contact,Target)>Radius?L.T("bread.return"):Pressure<1?"":L.T("hint.release");
     }
 }

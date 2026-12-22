@@ -11,7 +11,8 @@ internal sealed class BarPath
     internal readonly int PushSide;
     internal bool Single=>PushSide!=0;
     internal bool Forming=>Phase==Stage.Gather || Phase==Stage.Rebound;
-    internal string EndName=>PushSide<0?"左端":"右端";
+    internal string StartHint=>PushSide<0?L.T("bar.startLeft"):L.T("bar.startRight");
+    internal string EndName=>PushSide<0?L.T("bar.left"):L.T("bar.right");
     internal Vector2 Origin=>Single?new Vector2(200+PushSide*(2*139-Goal-20),Mid):Start;
     // Keep one edge at its final position; double travel and tolerance on the moving side.
     internal float PairPenalty;
@@ -42,7 +43,7 @@ internal sealed class BarPath
     internal bool Held {get;private set;}
     internal bool Alert {get;private set;}
     internal bool Placed {get;private set;}
-    internal string Hint {get;private set;}="从右端起手";
+    internal string Hint {get;private set;}=L.T("bar.startRight");
     bool started,late;
     float speed,ends,sideScore,notice;
     int penalty;
@@ -50,7 +51,7 @@ internal sealed class BarPath
     internal BarPath(System.Random rng,int pushSide=0)
     {
         PushSide=pushSide;
-        Hint="从"+EndName+"起手";
+        Hint=StartHint;
         float a=(float)rng.NextDouble()*6,b=(float)rng.NextDouble()*6;
         for(int i=0;i<Count;i++){
             Height[i]=Mathf.Clamp(.98f+.28f*Mathf.Cos(i*.34f+a)+.14f*Mathf.Cos(i*.58f+b)
@@ -103,19 +104,19 @@ internal sealed class BarPath
         Held=false;
         if(Phase==Stage.Gather){
             float error=Gap+4-Goal;
-            if(error>Margin){speed=0;Retry("还没捏紧",6);return;}
+            if(error>Margin){speed=0;Retry(L.T("bar.loose"),6);return;}
             sideScore=30*Mathf.Clamp01(1-Mathf.Abs(error)/11)+10*(1-Mathf.InverseLerp(4,30,Mathf.Abs(hand.y-Mid)));
             ends=Gap;Phase=Stage.Rebound;Age=0;Placed=true;
-            Say(error>5?"偏松":error< -5?"挤得太紧":sideScore>=38?"完美":"不错",.38f);
+            Say(error>5?L.T("bar.soft"):error< -5?L.T("bar.tight"):sideScore>=38?L.T("hint.perfect"):L.T("hint.good"),.38f);
             return;
         }
-        if(!Ready){Retry("补压凸起处",4);return;}
+        if(!Ready){Retry(L.T("bar.retry"),4);return;}
         float even=0;
         for(int i=0;i<Count;i++)
             even+=Mathf.Clamp01(1-Mathf.Abs(Offset(i))*.075f-(Density[i]>1.25f?.16f:0));
         Score=Mathf.RoundToInt(Mathf.Clamp(sideScore+60*even/Count-penalty-Mathf.Clamp((Elapsed-Limit)*12,0,24),0,100));
         Phase=Stage.Finish;Age=0;Placed=true;
-        Say(Score>=94?"完美":Score>=75?"不错":"已成型",.55f);
+        Say(Score>=94?L.T("hint.perfect"):Score>=75?L.T("hint.good"):L.T("bar.done"),.55f);
     }
     internal void Advance(Vector2 hand,bool click,bool held,float dt)
     {
@@ -125,28 +126,28 @@ internal sealed class BarPath
         if(Phase==Stage.Rebound){
             Gap=ends+4*Mathf.SmoothStep(0,1,Age/.3f);
             if(Age<.42f)return;
-            Phase=Stage.Press;Age=0;Hint="压平凸起处";return;
+            Phase=Stage.Press;Age=0;Hint=L.T("bar.flat");return;
         }
         if(started){
             Elapsed+=dt;
-            if(!late && Elapsed>Limit){late=Alert=true;Say("超时",.57f);}
+            if(!late && Elapsed>Limit){late=Alert=true;Say(L.T("hint.time"),.57f);}
         }
         if(!Held && click && held){
             if(Phase==Stage.Gather){
-                if(Mathf.Abs(hand.x-Origin.x)>29 || Mathf.Abs(hand.y-Mid)>43){Say("从"+EndName+"起手");return;}
+                if(Mathf.Abs(hand.x-Origin.x)>29 || Mathf.Abs(hand.y-Mid)>43){Say(StartHint);return;}
                 // Keep the point actually grabbed as the ends move inward.
                 GripOffset=(hand.x-200-Shift)*(PushSide<0?-1:1)-Gap;
-            }else if(Mathf.Abs(hand.x-200)>144 || Mathf.Abs(hand.y-Mid)>61){Say("对准料堆");return;}
+            }else if(Mathf.Abs(hand.x-200)>144 || Mathf.Abs(hand.y-Mid)>61){Say(L.T("bar.aim"));return;}
             Held=started=true;notice=0;
         }
         if(Held && (!held || (Phase==Stage.Gather && Gap<=Goal-Margin-4))){Release(hand);return;}
         if(notice>0)return;
-        if(Phase==Stage.Gather)Hint=!Held?"从"+EndName+"起手":Gap>Goal?"向内挤压":"松手";
+        if(Phase==Stage.Gather)Hint=!Held?StartHint:Gap>Goal?L.T("bar.push"):L.T("hint.release");
         else{
             hand=PressPoint(hand);
             int i=Mathf.Clamp(Mathf.RoundToInt((LocalX(hand.x)+117)/6),0,Count-1);
-            Hint=Ready?"松手":!Held?"压平凸起处":Mathf.Abs(hand.y-Mid)>41?"贴近中线":
-                Density[i]>1.25f?"别压裂了":"沿长边抹平";
+            Hint=Ready?L.T("hint.release"):!Held?L.T("bar.flat"):Mathf.Abs(hand.y-Mid)>41?L.T("bar.middle"):
+                Density[i]>1.25f?L.T("bar.crack"):L.T("bar.smooth");
         }
     }
 }

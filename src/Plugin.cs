@@ -14,7 +14,7 @@ using UnityEngine;
 
 namespace GrayplanetsDelight;
 
-[BepInPlugin(Id, "灰星乐事 · Grayplanet's Delight", "2.0.0")]
+[BepInPlugin(Id, "灰星乐事 · Grayplanet's Delight", "2.1.0")]
 [BepInIncompatibility("zxq.cu.foodquality")]
 [BepInDependency("net.cucorelib")]
 [BepInDependency("CasualtiesMP", BepInDependency.DependencyFlags.SoftDependency)]
@@ -60,16 +60,17 @@ public sealed class Plugin : BaseUnityPlugin
         Log=Logger;
         Folder=Path.Combine(Paths.ConfigPath,"GrayplanetsDelight");
         ImportLegacySettings();
+        L.Init(Config);
         AccidentSettings.Local=AccidentSettings.Load(Config);
-        CookingGames=Config.Bind("Crafting","CookingMinigames",true,"制作肉汤、煎饼、叶片餐、干肉饼、面包、营养棒、汉堡、烤熟的动物肉块、谷物碗、粗制果汁与精制果汁时进入烹饪小游戏。联机双方应保持一致。");
-        LimbVisuals=Config.Bind("CookingLimbSystem","EnableLimbVisuals",true,"使用原版断肢贴图。已装义肢使用正常手型。");
-        LimbPenalties=Config.Bind("CookingLimbSystem","EnableLimbPenalties",true,"根据缺失的手调整烹饪操作手感。");
+        CookingGames=Config.Bind("Crafting","CookingMinigames",true,"Enable all cooking minigames. Match this setting across players. / 制作肉汤、煎饼、叶片餐、干肉饼、面包、营养棒、汉堡、烤熟的动物肉块、谷物碗、粗制果汁与精制果汁时进入烹饪小游戏。联机双方应保持一致。");
+        LimbVisuals=Config.Bind("CookingLimbSystem","EnableLimbVisuals",true,"Show missing limbs. Prostheses use the regular hand sprite. / 使用原版断肢贴图。已装义肢使用正常手型。");
+        LimbPenalties=Config.Bind("CookingLimbSystem","EnableLimbPenalties",true,"Adjust controls for missing hands. / 根据缺失的手调整烹饪操作手感。");
         LimbMultiplier=Config.Bind("CookingLimbSystem","LimbPenaltyMultiplier",1f,
-            new ConfigDescription("断肢操作影响倍率，0 关闭，1 默认。",new AcceptableValueRange<float>(0,2)));
-        Protect=Config.Bind("Crafting","ProtectHighQualityDrinks",false,"保护精品和杰作饮品。自动装瓶时分开不同效果，手动倒液不受限制。联机由房主决定。");
-        Infer=Config.Bind("Crafting","InferLegacyBlueprints",true,"旧存档中，基础难度大于零而读档后要求为零的配方按已学蓝图处理。");
-        Export=Config.Bind("Crafting","ExportRecipes",false,"配方初始化后导出 Recipes.export.json，供配置黑名单参考。");
-        DebugMode=Config.Bind("Diagnostics","LogCrafts",false,"记录食品制作与存档诊断。");
+            new ConfigDescription("Missing limb penalty scale. 0 disables penalties, 1 is standard. / 断肢操作影响倍率，0 关闭，1 默认。",new AcceptableValueRange<float>(0,2)));
+        Protect=Config.Bind("Crafting","ProtectHighQualityDrinks",false,"Keep high-quality drinks separate during automatic filling. Manual pours are unaffected. Host setting. / 保护精品和杰作饮品。自动装瓶时分开不同效果，手动倒液不受限制。联机由房主决定。");
+        Infer=Config.Bind("Crafting","InferLegacyBlueprints",true,"Infer learned blueprints from zero requirements in older saves. / 旧存档中，基础难度大于零而读档后要求为零的配方按已学蓝图处理。");
+        Export=Config.Bind("Crafting","ExportRecipes",false,"Export Recipes.export.json after recipe setup to help configure exclusions. / 配方初始化后导出 Recipes.export.json，供配置黑名单参考。");
+        DebugMode=Config.Bind("Diagnostics","LogCrafts",false,"Log crafting and save diagnostics. / 记录食品制作与存档诊断。");
         Directory.CreateDirectory(Folder);
         try {
             JObject balance=Read("Balance.json");
@@ -87,7 +88,7 @@ public sealed class Plugin : BaseUnityPlugin
             H.PatchAll(typeof(Plugin).Assembly);
             if(Chainloader.PluginInfos.ContainsKey("org.bepinex.plugins.qol_unknown")) { Storage.Install(); Cooking.InstallQoL(); }
             if (Together) { Craft.Install(); Online.Install(); CookingWire.Install(); KitchenNetwork.Install(); }
-            Log.LogInfo($"灰星乐事 · Grayplanet's Delight 2.0.0 ready. Items={Catalog.Items.Count}, liquids={Catalog.Liquids.Count}, Together={Together}, protection={Protect.Value}, minigames={CookingGames.Value}");
+            Log.LogInfo($"Grayplanet's Delight 2.1.0 ready. Items={Catalog.Items.Count}, liquids={Catalog.Liquids.Count}, Together={Together}, protection={Protect.Value}, minigames={CookingGames.Value}");
             ready=true;
         } catch(Exception e) {
             Log.LogError("Grayplanet's Delight failed to install. Removing its patches. "+e);

@@ -77,6 +77,8 @@ internal sealed partial class KitchenView
         var label=Layer<TextMeshProUGUI>(root,"Action",920,84,0,-422);
         label.font=g.guideText.font;
         label.fontSize=43;
+        label.fontSizeMin=25;label.fontSizeMax=43;
+        label.enableAutoSizing=true;
         label.alignment=TextAlignmentOptions.Center;
         label.color=Color.white;
         label.outlineWidth=.18f;
@@ -302,7 +304,7 @@ internal sealed partial class KitchenView
         tool.rectTransform.pivot=new Vector2(.5f,dipped?Waterline:BowlCenter);
         ripple.gameObject.SetActive(dipped);
         if(dipped)ripple.Tick(dt,1,(float)path.Spin,0);
-        hint.text=path.Hint;
+        hint.text=L.T(path.Hint);
         for(int i=0;i<pieces.Length;i++){
             float radius=i==0?84:i==3?219:i==4?114:174;
             float a=i*2.4f-(float)path.Spin*(1.13f-.0004f*radius);

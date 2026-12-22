@@ -34,7 +34,7 @@ internal sealed class JuicePath
     internal float Lock {get;private set;}
     internal Vector2 Impact {get;private set;}
     internal float Fill {get;private set;}
-    internal string Hint {get;private set;}="对准果蔬";
+    internal string Hint {get;private set;}=L.T("juice.aim");
     internal bool Complete=>count==3;
     internal bool Done=>Complete && Clock-finish>=.58f;
     internal int Score=>Mathf.RoundToInt(total/3f);
@@ -51,7 +51,7 @@ internal sealed class JuicePath
                 Pos=Center+Dir(angle+order*i*Mathf.PI*2/3+Range(-.17f,.17f))*Range(55,71),
                 Goal=(i==0?.39f:i==1?.54f:.68f)+Range(-.035f,.035f),
                 Angle=Range(-1.2f,1.2f)*(i==2?.14f:1),
-                Hardness=i==0?"偏软":i==1?"中等":"偏硬"
+                Hardness=L.F("juice.charge",i==0?L.T("juice.soft"):i==1?L.T("juice.medium"):L.T("juice.hard"))
             };
         }
         for(int i=0;i<Noise.Length;i++)Noise[i]=Range(0,1);
@@ -120,8 +120,8 @@ internal sealed class JuicePath
             held+=dt;
             if(!down || held>=Focus.Goal+.31f){Strike(hand,speed);return;}
         }
-        if(notice<=0)Hint=Charging?(held>Focus.Goal+.08f?"用力过猛":"看准白圈"):
-            Focus==null?"对准果蔬":Focus.Hardness+"　按住蓄力";
+        if(notice<=0)Hint=Charging?(held>Focus.Goal+.08f?L.T("juice.over"):L.T("juice.ring")):
+            Focus==null?L.T("juice.aim"):Focus.Hardness;
     }
     internal static float EjectionChance(float power,float outward,float offset)
     {
@@ -143,9 +143,9 @@ internal sealed class JuicePath
         p.Velocity=Vector2.zero;
         Miss=true;Lock=.43f;notice=.52f;
         if(p.Ejected){
-            Hint="弹出碗外";
+            Hint=L.T("juice.out");
             if(++count==3)finish=Clock;
-        }else{p.Misses++;Hint="弹开了";}
+        }else{p.Misses++;Hint=L.T("juice.bounce");}
     }
     void Strike(Vector2 hand,float speed)
     {
@@ -161,7 +161,7 @@ internal sealed class JuicePath
         if(!Landed || delta<-.21f){
             Miss=true;p.Misses++;
             p.Softened|=Landed;
-            Hint=Landed?"再用力些":"落空";
+            Hint=Landed?L.T("juice.more"):L.T("juice.miss");
         }else{
             float aim=1-Mathf.InverseLerp(4,34,distance);
             float timing=1-Mathf.InverseLerp(.035f,.305f,Mathf.Abs(delta));
@@ -172,7 +172,7 @@ internal sealed class JuicePath
             Hit=p.Crushed=true;p.CrushedAt=Clock;
             p.Overhit=delta>.115f;
             if(++count==3)finish=Clock;
-            Hint=points>=94?"完美":delta>.115f?"用力过猛":delta<-.115f?"稍轻了":distance>15?"偏了":"不错";
+            Hint=points>=94?L.T("hint.perfect"):delta>.115f?L.T("juice.over"):delta<-.115f?L.T("juice.light"):distance>15?L.T("juice.off"):L.T("hint.good");
         }
         float force=Landed?Mathf.Clamp(held/p.Goal,.4f,1.6f)*152:54;
         foreach(var q in Pieces){

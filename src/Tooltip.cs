@@ -8,20 +8,52 @@ namespace GrayplanetsDelight;
 [HarmonyPatch(typeof(PlayerCamera),"ItemHoverDescription")]
 internal static class Tooltip
 {
-    static readonly string[] Labels={"饱食","补水","腐坏速度","心情","精力","额外温度","增重","恶心"};
     static readonly string[] Colors={"C0392B","E67E22","B79562","E0E0E0","69D67E","55AAFF","C084FC"};
-    static string Grade(Batch b)=>b==null || b.mixed?"<color=#83D6DF>混合</color>":
-        $"<color=#{Colors[Plugin.Rules.Grade(b.score)]}>{Plugin.Rules.Name(b.score)}</color>";
+    static string Grade(Batch b)
+    {
+        if(b==null || b.mixed)return "<color=#83D6DF>"+L.T("grade.mixed")+"</color>";
+        int rank=Plugin.Rules.Grade(b.score);
+        string title=L.Label("grade."+rank,Plugin.Rules.Name(b.score));
+        return $"<color=#{Colors[rank]}>{title}</color>";
+    }
+    // Keep effect names and values together. Use the same width as the native tooltip.
+    static readonly System.Collections.Generic.Dictionary<string,float> widths=new();
+    static TMPro.TMP_FontAsset measuredFont;
+    static float measuredSize;
+    static float Width(TMPro.TextMeshProUGUI label,string entry)
+    {
+        if(measuredFont!=label.font || measuredSize!=label.fontSize || widths.Count>256){
+            widths.Clear();measuredFont=label.font;measuredSize=label.fontSize;
+        }
+        if(!widths.TryGetValue(entry,out var width))widths[entry]=width=label.GetPreferredValues(entry).x;
+        return width;
+    }
+    static void Append(StringBuilder output,string entry,ref float used,ref int count)
+    {
+        var label=GlobalDark.main?GlobalDark.main.tooltipDescObj:null;
+        float available=label && label.font?label.rectTransform.rect.width-label.margin.x-label.margin.z:0;
+        float width=available>0?Width(label,entry):0;
+        float gap=label?label.fontSize:0;
+        if(count==0 || count==3 || available<=0 || used+gap+width>available){
+            output.Append('\n');used=0;count=0;
+        }else{output.Append('　');used+=gap;}
+        output.Append(entry);
+        used+=width;count++;
+    }
     static string F(double x)=>Math.Round(x,2,MidpointRounding.AwayFromZero).ToString("0.##");
     static string Signed(double x)=>(x<0?"−":"+")+(Math.Abs(x)<.01?"<0.01":F(Math.Abs(x)));
     static string Entry(int i,double v,int tier=0,double? recovery=null)
     {
         var g=Plugin.Rules.Groups[i];
-        string label=tier==0?"":(tier>0?g.positiveLabel:g.negativeLabel)+"ⅠⅡⅢ"[Math.Abs(tier)-1]+" ";
+        string id=RuleBook.Keys[i];
+        string stat=L.T("stat."+id);
+        string label=tier==0?"":L.F("tooltip.tier",L.Label("trait."+id+(tier>0?".positive":".negative"),
+            tier>0?g.positiveLabel:g.negativeLabel),L.Tier(Math.Abs(tier)));
         string unit=i==0||i==1||i==2||i==6?"%":i==5?"°C":"";
         string value=Signed(v)+unit;
         if(recovery.HasValue)value=F(recovery.Value)+" ("+value+")";
-        return $"<color=#{(RuleBook.Bad(i,v)?"FF9980":"91DEAA")}>{label}{Labels[i]} {value}</color>";
+        string effect=tier==0?L.F("tooltip.stat",stat,value):L.F("tooltip.entry",label,stat,value);
+        return $"<color=#{(RuleBook.Bad(i,v)?"FF9980":"91DEAA")}>{effect}</color>";
     }
     static string Preview(WaterContainerItem w,Payload p,float size)
     {
@@ -51,11 +83,11 @@ internal static class Tooltip
         var order=rules.Order(changes);
         if(order.Length==0)return null;
         var preview=new StringBuilder(Grade(pure));
+        float used=0;int count=0;
         for(int n=0;n<order.Length;n++){
             int i=order[n];
             double value=RuleBook.Fixed.Contains(i)?changes[i]*ml/rules.Serving:changes[i];
-            preview.Append(n%3==0?'\n':'　');
-            preview.Append(Entry(i,value,pure?.t[i]??0,i<2 && known[i] && basis[i]>0?basis[i]+extra[i]:null));
+            Append(preview,Entry(i,value,pure?.t[i]??0,i<2 && known[i] && basis[i]>0?basis[i]+extra[i]:null),ref used,ref count);
         }
         return preview.ToString();
     }
@@ -66,7 +98,10 @@ internal static class Tooltip
         if(p==null || !__0.Stats.rec.recognizable)return;
         string text=null;
         if(p.solid is Batch b){
-            text=Grade(b)+"\n"+string.Join("　",Plugin.Rules.Order(b.v).Select(i=>Entry(i,b.v[i],b.t[i])));
+            var preview=new StringBuilder(Grade(b));
+            float used=0;int count=0;
+            foreach(int i in Plugin.Rules.Order(b.v))Append(preview,Entry(i,b.v[i],b.t[i]),ref used,ref count);
+            text=preview.ToString();
         }else if(p.drinks!=null && __0.TryGetComponent<WaterContainerItem>(out var w))
             text=Preview(w,p,Catalog.Sip.TryGetValue(__0.id,out float amount)?amount:100);
         if(text!=null)__result.Item2=text+"\n\n"+__result.Item2;

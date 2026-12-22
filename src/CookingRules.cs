@@ -45,7 +45,7 @@ internal sealed class StirPath
     internal void Impact(double speed)=>stall+=Math.Clamp((speed-2)*.16,0,.6);
     double previous,travel,track,tempo,back,stall,rough,rate;
     bool tracking;
-    public string Hint {get;private set;}="从虚线圈起手";
+    public string Hint {get;private set;}="stir.start";
     public double Spin {get;private set;}
     // An accidental reversal can lose progress but shouldn't darken cooked juice.
     internal double PeakProgress {get;private set;}
@@ -61,19 +61,19 @@ internal sealed class StirPath
         if(!held || error>(tracking?holdRange:startRange)){
             if(tracking){stall+=.35;tracking=false;}
             if(travel>0)stall+=dt;
-            Hint=travel==0?"从虚线圈起手":"回到虚线圈继续";
+            Hint=travel==0?"stir.start":"stir.resume";
             return;
         }
-        if(!tracking){previous=angle;tracking=true;rate=0;Hint="沿虚线顺时针搅拌";return;}
+        if(!tracking){previous=angle;tracking=true;rate=0;Hint="stir.circle";return;}
         double d=angle-previous;
         previous=angle;
         d=Math.Atan2(Math.Sin(d),Math.Cos(d));
-        if(Math.Abs(d)>dt*10){stall+=dt;Hint="慢一点";return;}
+        if(Math.Abs(d)>dt*10){stall+=dt;Hint="hint.slow";return;}
         double speed=d/dt;
         rate+=(speed-rate)*(1-Math.Exp(-10*dt));
         Spin+=d*.38;
         if(rate<.45)stall+=dt;
-        Hint=rate<-.2?"改为顺时针":error>warnRange?"贴近虚线":rate<Ideal-Tolerance?"快一点":rate>Ideal+Tolerance?"慢一点":"保持匀速";
+        Hint=rate<-.2?"stir.turn":error>warnRange?"stir.line":rate<Ideal-Tolerance?"stir.faster":rate>Ideal+Tolerance?"hint.slow":"stir.steady";
         double advance=Math.Min(Math.Min(d,5*dt),Goal-travel);
         if(advance<0){
             back-=advance;

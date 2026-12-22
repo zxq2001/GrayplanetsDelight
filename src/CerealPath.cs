@@ -46,8 +46,8 @@ internal sealed class CerealPath
     float carry,spillUntil,settled;
     bool started;
     internal bool Done=>settled>=.58f;
-    internal string Hint=>settled>0?(Score>=98?"完美":Score>=85?"不错":""):
-        Time<spillUntil?"洒出来了":started?"":"对准碗口";
+    internal string Hint=>settled>0?(Score>=98?L.T("hint.perfect"):Score>=85?L.T("hint.good"):""):
+        Time<spillUntil?L.T("hint.spill"):started?"":L.T("cereal.aim");
     internal int Score {
         get {
             float mean=(3-Lost)/3,error=0;

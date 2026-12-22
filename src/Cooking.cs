@@ -44,7 +44,7 @@ internal static class Cooking
         if(valid && !timeout && !KitchenNetwork.Ready(waitingBody))return;
         waiting=null;waitingBody=null;waitingRecipe=null;
         if(!valid)return;
-        if(timeout)cam.DoAlert("未收到房主的烹饪配置，请确认双方版本一致后重试。");
+        if(timeout)cam.DoAlert(L.T("network.timeout"));
         else cam.TryCraft(); // Rebuild QoL's plan and validate the current inventory.
     }
     static readonly ConditionalWeakTable<object,Ticket> batches=new();
@@ -114,7 +114,7 @@ internal static class Cooking
             if(waiting!=cam || waitingBody!=cam.body || waitingRecipe!=recipe || waitingAmount!=Amount){
                 waiting=cam;waitingRecipe=recipe;waitingBody=cam.body;waitingAmount=Amount;
                 deadline=Time.realtimeSinceStartup+4;
-                cam.DoAlert("正在同步房主的烹饪配置…");
+                cam.DoAlert(L.T("network.wait"));
             }
             return true;
         }

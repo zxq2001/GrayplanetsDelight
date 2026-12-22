@@ -9,6 +9,8 @@ namespace GrayplanetsDelight;
 internal sealed partial class ZzzCookingMinigame : Minigame
 {
     static readonly System.Random rng=new();
+    bool guideAuto;
+    float guideMin,guideMax,guideSize;
     readonly PlayerCamera camera;
     readonly Body owner;
     readonly AccidentSettings settings=AccidentSettings.Current;
@@ -62,10 +64,6 @@ internal sealed partial class ZzzCookingMinigame : Minigame
     int face,score;
     float heat,animation,oldShake,releaseDelay,turnerLift;
     double total;
-    static string AttackKey=>KeyBinds.GetBind("attack") switch {
-        KeyCode.Mouse0 or KeyCode.None=>"鼠标左键",KeyCode.Mouse1=>"鼠标右键",
-        KeyCode.Mouse2=>"鼠标中键",_=>KeyBinds.GetBindName("attack")
-    };
     internal ZzzCookingMinigame(PlayerCamera camera,Recipe recipe)
     {
         this.camera=camera;
@@ -92,6 +90,13 @@ internal sealed partial class ZzzCookingMinigame : Minigame
     public override void Start()
     {
         if(Online.Client && settings.Enabled)KitchenNetwork.Send(owner,gameId,recipe,Accident.None);
+        var guide=game.guideText;
+        guideAuto=guide.enableAutoSizing;guideMin=guide.fontSizeMin;
+        guideMax=guide.fontSizeMax;guideSize=guide.fontSize;
+        if(!guideAuto){
+            guide.fontSizeMin=guideSize*.66f;guide.fontSizeMax=guideSize;
+            guide.enableAutoSizing=true;
+        }
         oldShake=game.handShakeForce;
         game.handShakeForce=WorldGeneration.GetRunSettingFloat("minigamehandshake");
         game.handPos=roast!=null?WrapPath.Screen(roast.Point):
@@ -110,21 +115,21 @@ internal sealed partial class ZzzCookingMinigame : Minigame
         game.UpdateHandSprite(true);
         view=new KitchenView(game,Hands,fry,wrap,dry,dough,juice,path.Refined,nutrient,cereal,burger,roast);
         if(roast!=null){
-            string key=AttackKey=="鼠标左键"?"左键":AttackKey;
-            game.guideText.text=$"按住{key}靠近篝火，烤至合适火候后松手";
+            string key=L.Attack();
+            game.guideText.text=L.F("roast.guide",key);
             view.Roast(roast,Vector2.zero);
         }else if(burger!=null){
             BurgerInstructions();view.StackBurger(burger);
         }else if(cereal!=null){
-            string key=AttackKey=="鼠标左键"?"左键":AttackKey;
-            game.guideText.text=$"按住{key}倒奶，三碗均分";
+            string key=L.Attack();
+            game.guideText.text=L.F("cereal.guide",key);
             view.Pour(cereal);
         }else if(nutrient!=null){
-            game.guideText.text=nutrient.Single?$"在{nutrient.EndName}圆圈按住{AttackKey}，略过虚线时松手。":
-                $"在右端圆圈按住{AttackKey}，两端略过虚线时松手。";
+            game.guideText.text=nutrient.Single?L.F("bar.single",nutrient.EndName,L.Attack()):
+                L.F("bar.pair",L.Attack());
             view.FormBar(nutrient,game.handPos);
         }else if(juice!=null){
-            game.guideText.text=$"按住{AttackKey}举起扳手，两圈重合时松手捶压。";
+            game.guideText.text=L.F("juice.guide",L.Attack());
             view.Squeeze(juice,game.handPos,0);
         }else if(dough!=null){
             DoughInstructions();
@@ -136,54 +141,54 @@ internal sealed partial class ZzzCookingMinigame : Minigame
             WrapInstructions();
             view.Wrap(wrap,game.handPos,0);
         }else{
-            game.guideText.text=fry?$"按住{AttackKey}加热，在白色区域松开翻面。":$"按住{AttackKey}，沿虚线顺时针匀速搅拌。";
+            game.guideText.text=fry?L.F("pancake.flip",L.Attack()):L.F("stir.guide",L.Attack());
             if(fry)NextFace();else view.Stir(path,0,false);
             view.Grip(game.handPos,0);
         }
         if(panel)camera.craftingPanel.SetActive(false);
     }
     void BurgerInstructions(){
-        string key=AttackKey=="鼠标左键"?"左键":AttackKey;
+        string key=L.Attack();
         game.guideText.text=burger.Stage switch{
-            0=>$"按住{key}，将肉饼放在面包中央",
-            1=>$"按住{key}均匀涂酱，松手结束，无需用完",
-            2=>"盖上面包，保持汉堡平衡",
-            _=>"汉堡制作完成"
+            0=>L.F("burger.place",key),
+            1=>L.F("burger.sauce",key),
+            2=>L.T("burger.top"),
+            _=>L.T("burger.done")
         };
     }
     void DoughInstructions()
     {
-        string key=AttackKey=="鼠标左键"?"左键":AttackKey;
-        game.guideText.text=FormattableString.Invariant($"按住{key}推至白弧，折回白圈压稳。限时 {dough.Limit:0.##} 秒。");
+        string key=L.Attack();
+        game.guideText.text=L.F("bread.guide",key,dough.Limit.ToString("0.##",System.Globalization.CultureInfo.InvariantCulture));
     }
     void DryInstructions()
     {
         if(dry.Press){
-            game.guideText.text="按住"+AttackKey+"压平三处，观察饼色，在白区松手。";
+            game.guideText.text=L.F("pemmican.press",L.Attack());
             return;
         }
         string instruction=dry.Stage switch {
-            0=>"从圆点起刀，沿虚线切开肉块。",
-            1=>"沿果实中轴划向箭头。",
-            _=>"横向一刀，切过肉块和果实。"
+            0=>L.T("pemmican.meat"),
+            1=>L.T("pemmican.fruit"),
+            _=>L.T("pemmican.both")
         };
-        game.guideText.text=instruction+FormattableString.Invariant($"限时 {dry.Limit:0.0} 秒。");
+        game.guideText.text=L.F("guide.timed",instruction,dry.Limit.ToString("0.0",System.Globalization.CultureInfo.InvariantCulture));
     }
     void WrapInstructions()
     {
-        string key=AttackKey=="鼠标左键"?"左键":AttackKey;
+        string key=L.Attack();
         string instruction=wrap.Index switch {
-            0=>$"按住{key}，把果实放稳在叶心。",
-            3=>"把底叶向上折，压住两片叶子的交叠处。",
-            _=>"捏住亮圈里的叶尖，向内折到白圈松手。"
+            0=>L.F("wrap.place",key),
+            3=>L.T("wrap.seal"),
+            _=>L.T("wrap.fold")
         };
-        game.guideText.text=instruction+FormattableString.Invariant($"限时 {wrap.Limit:0.0} 秒。");
+        game.guideText.text=L.F("guide.timed",instruction,wrap.Limit.ToString("0.0",System.Globalization.CultureInfo.InvariantCulture));
     }
     void NextFace()
     {
         window=new FryWindow(rng,owner.skills.INT,face);
         view.Window(window);
-        if(face==1)game.guideText.text=$"再次按住{AttackKey}加热，在白色区域松开出锅。";
+        if(face==1)game.guideText.text=L.F("pancake.finish",L.Attack());
         heat=0;animation=0;turnerLift=0;heating=false;
     }
     // MinigameBase bounds the cursor target before integrating the hand spring.
@@ -314,7 +319,7 @@ internal sealed partial class ZzzCookingMinigame : Minigame
             if(nutrient.Done){finished=true;score=nutrient.Score;}
             else{
                 if(before!=nutrient.Phase && nutrient.Phase==BarPath.Stage.Press)
-                    game.guideText.text="沿长边抹平，白色轮廓进入浅色带即可松手。";
+                    game.guideText.text=L.T("bar.press");
                 view.FormBar(nutrient,game.handPos);
             }
         }
@@ -421,6 +426,8 @@ internal sealed partial class ZzzCookingMinigame : Minigame
         game.minigameScreen.anchoredPosition=Vector2.down*1200;
         game.handShakeForce=oldShake;
         game.guideText.text="";
+        var guide=game.guideText;
+        guide.enableAutoSizing=guideAuto;guide.fontSizeMin=guideMin;guide.fontSizeMax=guideMax;guide.fontSize=guideSize;
         if(!camera || camera!=PlayerCamera.main || !owner || camera.body!=owner || !owner.conscious ||
            camera.woundView.activeSelf || camera.tradeMenu.activeSelf || Recipes.recipes==null ||
            index<0 || index>=Recipes.recipes.Count || Recipes.recipes[index]!=recipe)return;

@@ -69,10 +69,10 @@ internal sealed partial class ZzzCookingMinigame
             _=>0
         });
         game.guideText.text=kind switch {
-            Accident.Cut or Accident.DeepCut=>"割伤了手",
-            Accident.Blow or Accident.HeavyBlow=>"砸伤了手",
-            Accident.Soup or Accident.Juice=>"打翻了",
-            _=>"烫伤了手"
+            Accident.Cut or Accident.DeepCut=>L.T("accident.cut"),
+            Accident.Blow or Accident.HeavyBlow=>L.T("accident.blow"),
+            Accident.Soup or Accident.Juice=>L.T("accident.spill"),
+            _=>L.T("accident.burn")
         };
         if(Online.Client)KitchenNetwork.Send(owner,gameId,recipe,kind);
         else KitchenInjury.Apply(owner,kind,Hands.Side);
@@ -163,7 +163,7 @@ internal sealed partial class KitchenView
             wisps.Tick(Time.unscaledDeltaTime,Mathf.InverseLerp(35,85,heat),0,0);
         }else if(wisps)wisps.Tick(0,0,0,0);
         if(heat>=70){
-            hint.text="太烫了";
+            hint.text=L.T("accident.hot");
             paw.rectTransform.anchoredPosition+=Vector2.right*(Mathf.Sin(clock*65)*5);
         }
         paw.color=heat>=90?new Color(1,1,1,.65f+.3f*Mathf.Sin(clock*50)):Color.white;

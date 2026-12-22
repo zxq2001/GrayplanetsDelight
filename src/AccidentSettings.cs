@@ -20,18 +20,18 @@ internal sealed class AccidentSettings
             return float.IsNaN(n)?value:n;
         }
         var s=new AccidentSettings{
-            Enabled=Flag("Enabled","启用烹饪事故。联机时本节由房主决定。"),
-            Injuries=Flag("EnableInjuries","启用事故造成的身体伤害。关闭后保留动画、制作取消、评分与减产。"),
-            Cuts=Flag("EnableCuts","干肉饼切割事故。"),
-            Burns=Flag("EnableBurns","煎饼、干肉饼及篝火烫伤。关闭也免除翻锅的烫伤，翻锅本身由独立开关控制。"),
-            Blows=Flag("EnableBluntInjuries","粗制果汁扳手砸伤事故。"),
-            Spills=Flag("EnablePotSpill","肉汤与精制果汁撞锅、翻锅。"),
-            Tears=Flag("EnableDoughTear","面团撕裂。"),
-            Damage=Number("DamageMultiplier",1,"皮肤、肌肉和疼痛倍率。"),
-            Bleeding=Number("BleedingMultiplier",1,"割伤流血倍率。"),
-            Sensitivity=Number("AccidentSensitivity",1,"事故灵敏度。值越大越容易失误。",.25f,2),
-            MinLoss=Number("SpillLossMin",.30f,"翻锅最小损失比例。",0,1),
-            MaxLoss=Number("SpillLossMax",.70f,"翻锅最大损失比例。",0,1)
+            Enabled=Flag("Enabled","Enable cooking accidents. The host controls this section. / 启用烹饪事故。联机时本节由房主决定。"),
+            Injuries=Flag("EnableInjuries","Apply injury damage. Disabling this keeps animations, cancellations, score penalties and spills. / 启用事故造成的身体伤害。关闭后保留动画、制作取消、评分与减产。"),
+            Cuts=Flag("EnableCuts","Enable cutting accidents. / 干肉饼切割事故。"),
+            Burns=Flag("EnableBurns","Enable pan and fire burns. Disabling also prevents scalding from spills without disabling spills. / 煎饼、干肉饼及篝火烫伤。关闭也免除翻锅的烫伤，翻锅本身由独立开关控制。"),
+            Blows=Flag("EnableBluntInjuries","Enable wrench injuries when making produce juice. / 粗制果汁扳手砸伤事故。"),
+            Spills=Flag("EnablePotSpill","Enable pot impacts and spills. / 肉汤与精制果汁撞锅、翻锅。"),
+            Tears=Flag("EnableDoughTear","Enable dough tears. / 面团撕裂。"),
+            Damage=Number("DamageMultiplier",1,"Scale skin damage, muscle damage and pain. / 皮肤、肌肉和疼痛倍率。"),
+            Bleeding=Number("BleedingMultiplier",1,"Scale bleeding from cuts. / 割伤流血倍率。"),
+            Sensitivity=Number("AccidentSensitivity",1,"Higher values make accidents more likely. / 事故灵敏度。值越大越容易失误。",.25f,2),
+            MinLoss=Number("SpillLossMin",.30f,"Minimum fraction lost when spilling. / 翻锅最小损失比例。",0,1),
+            MaxLoss=Number("SpillLossMax",.70f,"Maximum fraction lost when spilling. / 翻锅最大损失比例。",0,1)
         };
         if(s.MinLoss>s.MaxLoss)(s.MinLoss,s.MaxLoss)=(s.MaxLoss,s.MinLoss);
         return s;

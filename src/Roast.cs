@@ -13,8 +13,9 @@ internal sealed class RoastPath
     internal bool Done=>Finished&&Finish>=.55f;
     internal int Score=>Mathf.RoundToInt((float)Window.Score(Heat));
     internal float Phase=>(float)Window.Doneness(Heat);
-    internal string Hint=>Finished?(Score>=92?"完美":Score>=75?"不错":Heat<Window.Target?"火候不足":"烤过头了"):
-        !Held?"按住左键起手":Rate==0?"靠近篝火":"";
+    readonly string startHint=L.F("roast.start",L.Attack());
+    internal string Hint=>Finished?(Score>=92?L.T("hint.perfect"):Score>=75?L.T("hint.good"):Heat<Window.Target?L.T("roast.raw"):L.T("roast.over")):
+        !Held?startHint:Rate==0?L.T("roast.closer"):"";
     internal RoastPath(System.Random rng,int intelligence){Window=new FryWindow(rng,intelligence,.45);}
     internal static float Power(Vector2 pos){
         float d=new Vector2((pos.x-200)*.96f,283-pos.y).magnitude;

@@ -169,11 +169,11 @@ internal sealed class PemmicanPath
         if(timing){
             elapsed+=dt;
             if(!late && elapsed>Limit)late=Alert=true;
-            if(late)Hint="超时";
+            if(late)Hint=L.T("hint.time");
         }
         var line=Cuts[Stage];
         if(Points==0 && down && held){
-            if(Vector2.Distance(p,line.Start)>19){Show("从空心圆起刀");return;}
+            if(Vector2.Distance(p,line.Start)>19){Show(L.T("pemmican.start"));return;}
             timing=true;
             invalid=through=false;
             distance=error=back=0;
@@ -189,7 +189,7 @@ internal sealed class PemmicanPath
         Points=0;
         if(invalid || line.Along(end)<line.Length-9){
             missed++;
-            Show(late?"超时":"没切透，重新起刀");
+            Show(late?L.T("hint.time"):L.T("pemmican.retry"));
             return;
         }
         var move=end-start;
@@ -200,7 +200,7 @@ internal sealed class PemmicanPath
         float result=70*track+30*direction-Mathf.Min(20,back*.6f)-Mathf.Min(30,missed*10)-penalty;
         int value=Mathf.FloorToInt(Mathf.Clamp(result,0,100)+.5f);
         total+=value*(Stage==2?.16:.12);
-        Show(late?"超时":value>=90?"完美":"切开了",.3f);
+        Show(late?L.T("hint.time"):value>=90?L.T("hint.perfect"):L.T("pemmican.cut"),.3f);
         Edges[Stage++]=new Line(start,end);
         if(Stage==2){
             for(int i=0;i<2;i++){
@@ -219,7 +219,7 @@ internal sealed class PemmicanPath
         if(Age<.53f)return;
         if(!Heating){
             if(!down || !held)return;
-            if(Vector2.Distance(p,Center)>111){Show("先把锅铲移到锅里");return;}
+            if(Vector2.Distance(p,Center)>111){Show(L.T("pemmican.pan"));return;}
             Heating=true;
             Hint="";
             return;
