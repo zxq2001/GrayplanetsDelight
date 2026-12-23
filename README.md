@@ -9,11 +9,11 @@ Slice ingredients, flip pancakes, knead dough or roast meat over a campfire. You
 - **11 foods and drinks, 10 minigames.** Soup and refined juice share a stirring minigame with different timing and tolerances.
 - **Food and drink quality.** Items keep their original IDs. Traits persist in saves and carry over when you mix drinks.
 - **Limbs and accidents.** Limb condition affects how you handle tools and ingredients. Accidents, injuries and missing limb penalties have separate settings.
-- **Multiplayer and batch crafting.** Supports Together 5.5.9 and QoL Unknown 1.1.9.
+- **Multiplayer and batch crafting.** Tested in isolation with Together 5.5.9–5.5.11 and QoL Unknown 1.1.9.
 
 ## Building from source
 
-The project targets `netstandard2.1` and has been tested with .NET SDK 10.0.402. Game and third-party DLLs are excluded from the repository. Install BepInEx 5, CUCoreLib 1.2.1 and Together 5.5.9 in the game directory before building. Together provides compile-time references and is optional for single-player use. You can build without QoL Unknown.
+The project targets `netstandard2.1` and has been tested with .NET SDK 10.0.402. Game and third-party DLLs are excluded from the repository. Install BepInEx 5, CUCoreLib 1.2.1 and Together 5.5.9–5.5.11 in the game directory before building. Together provides compile-time references and is optional for single-player use. You can build without QoL Unknown.
 
 Open PowerShell in the repository root and replace the example path with the folder containing `CasualtiesUnknown.exe`.
 

@@ -9,11 +9,11 @@
 - **11 种成品，10 种玩法**。肉汤和精制果汁共用搅拌玩法，火候和容错各有区别。
 - **食物与饮品品质**。保留原物品 ID，支持饮品混合和存档。
 - **肢体与事故**。肢体状态会改变操作手感。事故、伤害和断肢影响可以分别配置。
-- **联机与批量制作**。支持 Together 5.5.9 和 QoL Unknown 1.1.9。
+- **联机与批量制作**。已在隔离环境中测试 Together 5.5.9–5.5.11 和 QoL Unknown 1.1.9。
 
 ## 从源码构建
 
-目标框架为 `netstandard2.1`，已用 .NET SDK 10.0.402 验证。仓库不分发游戏或第三方 DLL。构建前请在游戏目录安装 BepInEx 5、CUCoreLib 1.2.1 和 Together 5.5.9。Together 提供编译引用，单机运行时可不安装。QoL Unknown 为可选模组，构建时无需安装。
+目标框架为 `netstandard2.1`，已用 .NET SDK 10.0.402 验证。仓库不分发游戏或第三方 DLL。构建前请在游戏目录安装 BepInEx 5、CUCoreLib 1.2.1 和 Together 5.5.9–5.5.11。Together 提供编译引用，单机运行时可不安装。QoL Unknown 为可选模组，构建时无需安装。
 
 在仓库根目录打开 PowerShell，将示例路径换成包含 `CasualtiesUnknown.exe` 的目录。
 
