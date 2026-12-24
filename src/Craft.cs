@@ -41,6 +41,7 @@ internal static class Craft
         public RecipeResult Result;
         public double Probability;
         public int CookingScore=60;
+        public int Intelligence;
         public float Retained=1;
         internal Cooking.Ticket Ticket;
         internal bool Produced;
@@ -48,7 +49,7 @@ internal static class Craft
         public Batch Get(string key,int mask)
         {
             if(!Rolls.TryGetValue(key,out var value)){
-                value=Plugin.Rules.Roll(mask,Probability,CookingScore);
+                value=Plugin.Rules.Roll(mask,Probability,CookingScore,Intelligence);
                 Rolls[key]=value;
                 Plugin.Trace($"Craft {key} p={Probability:P0} score={value?.score??0}");
             }
@@ -101,7 +102,8 @@ internal static class Craft
         bool learned=requirement==0 && (Known.Contains(p.Key) || (Legacy && p.Difficulty>0));
         if(learned)Known.Add(p.Key);
         int score=Cooking.ScoreFor(result,body);
-        current=new Session{Result=result,CookingScore=score,Probability=Plugin.Rules.Chance(body.skills.INT,p.Difficulty,learned,score)};
+        current=new Session{Result=result,CookingScore=score,Intelligence=body.skills.INT,
+            Probability=Plugin.Rules.Chance(body.skills.INT,p.Difficulty,learned,score)};
         var ticket=Cooking.Remote??Cooking.Local;
         if(ticket!=null && ticket.Body==body && ticket.Recipe.result==result){
             current.Ticket=ticket;

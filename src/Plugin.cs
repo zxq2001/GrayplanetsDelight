@@ -74,8 +74,17 @@ public sealed class Plugin : BaseUnityPlugin
         Directory.CreateDirectory(Folder);
         try {
             JObject balance=Read("Balance.json");
+            bool upgraded=RuleBook.UpgradeBalance(balance);
             Rules=new RuleBook(balance,new System.Random());
             Catalog.Load(Read("Foods.json"),balance);
+            if(upgraded){
+                string path=Path.Combine(Folder,"Balance.json");
+                try {
+                    string temp=path+"."+Guid.NewGuid().ToString("N")+".tmp";
+                    File.WriteAllText(temp,balance.ToString());
+                    File.Replace(temp,path,path+".v4.bak");
+                }catch(Exception e){Log.LogWarning("Balance upgrade active in memory only. "+e.Message);}
+            }
         } catch(Exception e) {
             Log.LogWarning("Invalid config, using embedded defaults. "+e.Message);
             var b=JObject.Parse(Resource("Balance.json"));

@@ -59,14 +59,18 @@ Language = Auto
 
 Each trait first rolls as positive or negative, then rolls for tier I, II or III using the corresponding column. Intermediate scores use linear interpolation. At 90 points, a positive trait has a 35% chance of tier III and a negative trait has a 7.5% chance. The score still affects strength after the positive chance reaches its cap.
 
-| Score | Positive I / II / III | Negative I / II / III |
-|---:|---|---|
-| 0 | 65% / 30% / 5% | 25% / 35% / 40% |
-| 20 | 60% / 30% / 10% | 30% / 35% / 35% |
-| 40 | 50% / 35% / 15% | 35% / 40% / 25% |
-| 60 | 45% / 35% / 20% | 45% / 35% / 20% |
-| 80 | 35% / 35% / 30% | 55% / 35% / 10% |
-| 100 | 25% / 35% / 40% | 65% / 30% / 5% |
+At INT 10 or below, the first three slots roll independently at 80%, 50% and 20%. Each additional INT adds 2 percentage points, up to 100%, 80% and 50%. A fourth slot starts at 10% at INT 15 and gains 5 percentage points per level up to 60%. Each group can appear only once. All slots can roll negative traits.
+
+Slow and fast decay traits change the decay rate by −30% / −50% / −70% and +50% / +100% / +200%, respectively. They contribute ±1 / ±2 / ±4 quality points.
+
+| Score | Positive I / II / III | Negative I / II / III | Positive chance change (percentage points) |
+|---:|---|---|---:|
+| 0 | 84% / 15% / 1% | 10% / 20% / 70% | −40 |
+| 20 | 70% / 24% / 6% | 20% / 35% / 45% | −25 |
+| 40 | 55% / 33% / 12% | 30% / 40% / 30% | −10 |
+| 60 | 45% / 35% / 20% | 45% / 35% / 20% | 0 |
+| 80 | 35% / 35% / 30% | 55% / 35% / 10% | +5 |
+| 100 | 25% / 35% / 40% | 65% / 30% / 5% | +10 |
 
 These are the default values. The 60-point row uses `tierWeights` from `Balance.json` and also applies to recipes without a minigame. Existing food keeps its original rolls.
 

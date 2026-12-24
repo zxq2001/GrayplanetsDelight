@@ -42,6 +42,25 @@ internal sealed class RuleBook
         public double[] negativeValues { get; set; }
         public double Value(int tier) => (tier > 0 ? positiveValues : negativeValues)[Math.Abs(tier)-1];
     }
+    // Before draft 5, decay tiers had different values and quality points.
+    static readonly int[] OldPoints={2,4,7}, OldFresh={-25,-40,-60}, OldRot={25,50,100};
+    static readonly int[] NewPoints={1,2,4}, NewFresh={-30,-50,-70}, NewRot={50,100,200};
+    internal static bool UpgradeBalance(JObject root)
+    {
+        if(root.Value<int>("draftVersion")>=5)return false;
+        var decay=root["groups"]?["decayRatePercent"];
+        void Upgrade(string key,int[] old,int[] replacement)
+        {
+            if(decay?[key] is not JArray values || values.Count!=3)return;
+            for(int i=0;i<3;i++)
+                if(values[i].Value<double>()==old[i])values[i]=replacement[i];
+        }
+        Upgrade("pointsMagnitude",OldPoints,NewPoints);
+        Upgrade("positiveValues",OldFresh,NewFresh);
+        Upgrade("negativeValues",OldRot,NewRot);
+        root["draftVersion"]=5;
+        return true;
+    }
     public readonly Group[] Groups;
     public readonly double[] Slots;
     public readonly int[] TierWeights;
@@ -58,8 +77,8 @@ internal sealed class RuleBook
         Slots = root["slotRolls"].ToObject<double[]>();
         TierWeights = root["tierWeights"].ToObject<int[]>();
         // Rows at 0, 20, 40, 60, 80 and 100. Non-game crafts use the configured 60-point row.
-        positiveTiers=new[]{new[]{65,30,5},new[]{60,30,10},new[]{50,35,15},TierWeights,new[]{35,35,30},new[]{25,35,40}};
-        negativeTiers=new[]{new[]{25,35,40},new[]{30,35,35},new[]{35,40,25},TierWeights,new[]{55,35,10},new[]{65,30,5}};
+        positiveTiers=new[]{new[]{84,15,1},new[]{70,24,6},new[]{55,33,12},TierWeights,new[]{35,35,30},new[]{25,35,40}};
+        negativeTiers=new[]{new[]{10,20,70},new[]{20,35,45},new[]{30,40,30},TierWeights,new[]{55,35,10},new[]{65,30,5}};
         curve = root["positiveChance"].ToObject<Dictionary<string,double>>();
         grades = root["gradesByLowerBound"].ToObject<SortedDictionary<int,string>>();
         Serving = root.Value<int>("liquidServingMl");
@@ -83,7 +102,9 @@ internal sealed class RuleBook
         double p = curve["base"] + (intel-curve["intBaseline"])*curve["perInt"] +
                    (intel-d)*curve["perIntAboveBaseDifficulty"] + b;
         double lo=curve["minimum"], hi=curve[known?"maximumWithBlueprint":"maximum"];
-        return Math.Clamp(Math.Clamp(p,lo,hi)+(Math.Clamp(cookingScore,0,100)-60)*.0025,lo,hi);
+        int s=Math.Clamp(cookingScore,0,100);
+        double adjustment=s<40?-.40+s*.0075:s<60?(s-60)*.005:(s-60)*.0025;
+        return Math.Clamp(Math.Clamp(p,lo,hi)+adjustment,lo,hi);
     }
     internal (double one,double two,double three) TierChances(int score,bool positive)
     {
@@ -95,12 +116,20 @@ internal sealed class RuleBook
         double left=(1-t)/(a[0]+a[1]+a[2]),right=t/(b[0]+b[1]+b[2]);
         return (a[0]*left+b[0]*right,a[1]*left+b[1]*right,a[2]*left+b[2]*right);
     }
-    public Batch Roll(int mask, double p, int cookingScore=60)
+    internal double SlotChance(int index,int intel)
+    {
+        if(index==3)return intel<15?0:Math.Min(.60,.10+(intel-15)*.05);
+        // Keep custom base rates even when they already exceed the default cap.
+        double cap=index==0?1:index==1?.80:.50;
+        return Math.Min(Math.Max(Slots[index],cap),Slots[index]+Math.Max(0d,intel-10d)*.02);
+    }
+    public Batch Roll(int mask, double p, int cookingScore=60, int intel=10)
     {
         var b = new Batch();
-        foreach (double slot in Slots)
+        for(int index=0;index<4 && mask!=0;index++)
         {
-            if (mask==0 || random.NextDouble()>=slot) continue;
+            double chance=SlotChance(index,intel);
+            if(chance<=0 || random.NextDouble()>=chance)continue;
             int total=0;
             for(int i=0;i<8;i++) if ((mask & (1<<i))!=0) total+=Groups[i].weight;
             int draw=random.Next(total);
@@ -125,8 +154,10 @@ internal sealed class RuleBook
     public bool Valid(Batch b, bool liquid, bool strict=false)
     {
         if (b==null || b.t?.Length!=8 || b.v?.Length!=8 || b.Empty() || (!liquid && b.mixed) ||
-            (liquid && b.v[2]!=0) || b.t.Count(x=>x!=0)>3 || b.score < -300 || b.score > 300) return false;
+            (liquid && b.v[2]!=0) || b.t.Count(x=>x!=0)>4 || b.score < -400 || b.score > 400) return false;
         int score=0;
+        int? legacyDelta=null;
+        bool currentValues=true;
         for (int i=0;i<8;i++)
         {
             int t=b.t[i]; var g=Groups[i]; double v=b.v[i];
@@ -139,11 +170,24 @@ internal sealed class RuleBook
             else if(t==0) { if(v!=0)return false; }
             else
             {
-                if (strict && Math.Abs(v-g.Value(t))>1e-7) return false;
-                score+=Math.Sign(t)*g.pointsMagnitude[Math.Abs(t)-1];
+                int tier=Math.Abs(t)-1;
+                bool matches=Math.Abs(v-g.Value(t))<=1e-7;
+                if(strict && i==2 && b.t.Count(x=>x!=0)<=3){
+                    // A legacy snapshot must match the old value and score together.
+                    var old=t>0?OldFresh:OldRot;
+                    var defaults=t>0?NewFresh:NewRot;
+                    double prior=g.Value(t)==defaults[tier]?old[tier]:g.Value(t);
+                    if(Math.Abs(v-prior)<=1e-7){
+                        int points=g.pointsMagnitude[tier];
+                        legacyDelta=points==NewPoints[tier]?Math.Sign(t)*(OldPoints[tier]-points):0;
+                    }
+                }
+                if(!matches)currentValues=false;
+                if(strict && !matches && (i!=2 || !legacyDelta.HasValue))return false;
+                score+=Math.Sign(t)*g.pointsMagnitude[tier];
             }
         }
-        return !strict || score==b.score;
+        return !strict || (currentValues && score==b.score) || score+legacyDelta==b.score;
     }
     public double[] Dose(Batch b, double ml)
     {
