@@ -61,19 +61,21 @@ public sealed class Plugin : BaseUnityPlugin
         Folder=Path.Combine(Paths.ConfigPath,"GrayplanetsDelight");
         ImportLegacySettings();
         L.Init(Config);
+        PotBonus.Load(Config);
         AccidentSettings.Local=AccidentSettings.Load(Config);
         CookingGames=Config.Bind("Crafting","CookingMinigames",true,"Enable all cooking minigames. Match this setting across players. / 制作肉汤、煎饼、叶片餐、干肉饼、面包、营养棒、汉堡、烤熟的动物肉块、谷物碗、粗制果汁与精制果汁时进入烹饪小游戏。联机双方应保持一致。");
         LimbVisuals=Config.Bind("CookingLimbSystem","EnableLimbVisuals",true,"Show missing limbs. Prostheses use the regular hand sprite. / 使用原版断肢贴图。已装义肢使用正常手型。");
         LimbPenalties=Config.Bind("CookingLimbSystem","EnableLimbPenalties",true,"Adjust controls for missing hands. / 根据缺失的手调整烹饪操作手感。");
         LimbMultiplier=Config.Bind("CookingLimbSystem","LimbPenaltyMultiplier",1f,
             new ConfigDescription("Missing limb penalty scale. 0 disables penalties, 1 is standard. / 断肢操作影响倍率，0 关闭，1 默认。",new AcceptableValueRange<float>(0,2)));
-        Protect=Config.Bind("Crafting","ProtectHighQualityDrinks",false,"Keep high-quality drinks separate during automatic filling. Manual pours are unaffected. Host setting. / 保护精品和杰作饮品。自动装瓶时分开不同效果，手动倒液不受限制。联机由房主决定。");
+        Protect=Config.Bind("Crafting","ProtectHighQualityDrinks",false,"Keep high-quality drinks separate during automatic filling. Manual pours are unaffected. Host setting. / 保护精品及以上品质的饮品。自动装瓶时分开不同效果，手动倒液不受限制。联机由房主决定。");
         Infer=Config.Bind("Crafting","InferLegacyBlueprints",true,"Infer learned blueprints from zero requirements in older saves. / 旧存档中，基础难度大于零而读档后要求为零的配方按已学蓝图处理。");
         Export=Config.Bind("Crafting","ExportRecipes",false,"Export Recipes.export.json after recipe setup to help configure exclusions. / 配方初始化后导出 Recipes.export.json，供配置黑名单参考。");
         DebugMode=Config.Bind("Diagnostics","LogCrafts",false,"Log crafting and save diagnostics. / 记录食品制作与存档诊断。");
         Directory.CreateDirectory(Folder);
         try {
             JObject balance=Read("Balance.json");
+            int previousDraft=balance.Value<int>("draftVersion");
             bool upgraded=RuleBook.UpgradeBalance(balance);
             Rules=new RuleBook(balance,new System.Random());
             Catalog.Load(Read("Foods.json"),balance);
@@ -82,7 +84,7 @@ public sealed class Plugin : BaseUnityPlugin
                 try {
                     string temp=path+"."+Guid.NewGuid().ToString("N")+".tmp";
                     File.WriteAllText(temp,balance.ToString());
-                    File.Replace(temp,path,path+".v4.bak");
+                    File.Replace(temp,path,path+".v"+previousDraft+".bak");
                 }catch(Exception e){Log.LogWarning("Balance upgrade active in memory only. "+e.Message);}
             }
         } catch(Exception e) {
@@ -95,7 +97,8 @@ public sealed class Plugin : BaseUnityPlugin
         Together=Chainloader.PluginInfos.ContainsKey("CasualtiesMP") && AccessTools.TypeByName("Together.CraftCommit")!=null;
         try {
             H.PatchAll(typeof(Plugin).Assembly);
-            if(Chainloader.PluginInfos.ContainsKey("org.bepinex.plugins.qol_unknown")) { Storage.Install(); Cooking.InstallQoL(); }
+            CookingPot.Register();
+            if(Chainloader.PluginInfos.ContainsKey("org.bepinex.plugins.qol_unknown")) { Storage.Install(); Cooking.InstallQoL(); PotPlanning.Install(); }
             if (Together) { Craft.Install(); Online.Install(); CookingWire.Install(); KitchenNetwork.Install(); }
             Log.LogInfo($"Grayplanet's Delight 2.1.0 ready. Items={Catalog.Items.Count}, liquids={Catalog.Liquids.Count}, Together={Together}, protection={Protect.Value}, minigames={CookingGames.Value}");
             ready=true;
@@ -121,6 +124,13 @@ internal static class Catalog
     internal static readonly Dictionary<string,float> Sip=new();
     internal static readonly List<JObject> Deny=new();
     static readonly string[] Aliases={"hunger","hydration","decay","taste","energy","temperature","nutrition","digestion"};
+    // Direct weight gain affects inherited nutrition but does not expand the roll pool.
+    internal static int LiquidBaseMask(string id)
+    {
+        if(!Liquids.TryGetValue(id,out int mask))return 255;
+        return id is "applejuice" or "orangejuice" or "lemonade" or "icetea" or "coffee" or
+            "energydrink" or "sportsdrink" or "soda"?mask|64:mask;
+    }
     static int Mask(JToken list)
     {
         int mask=0;

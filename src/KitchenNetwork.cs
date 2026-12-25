@@ -54,14 +54,14 @@ internal static class KitchenNetwork
     }
     internal static void Reset()
     {
-        owner=null;request=null;key=0;AccidentSettings.Remote=null;retry=0;
+        owner=null;request=null;key=0;AccidentSettings.Remote=null;PotBonus.Remote=null;retry=0;
         sessions=new();
     }
     internal static void Poll(Body body,float now)
     {
         if(!body || body!=owner || request==null){
             owner=body;request=body?Guid.NewGuid().ToString("N"):null;
-            key=0;AccidentSettings.Remote=null;retry=0;
+            key=0;AccidentSettings.Remote=null;PotBonus.Remote=null;retry=0;
         }
         if(body && now>=retry){
             retry=now+(key==0?1:15);
@@ -81,17 +81,18 @@ internal static class KitchenNetwork
         if(body && msg is JArray row && row.Count==1 && row[0].Type==JTokenType.String &&
            Guid.TryParseExact((string)row[0],"N",out _)){
             var state=sessions.GetValue(body,_=>new Session());
-            Bridge.SendToClient(sender,Policy,new JArray(row[0],state.Key,AccidentSettings.Local.Pack()));
+            Bridge.SendToClient(sender,Policy,new JArray(row[0],state.Key,AccidentSettings.Local.Pack(),PotBonus.Local.Pack()));
         }
         return null;
     }
     static void ReceivePolicy(JToken msg)
     {
         if(!Online.Client || !owner || !PlayerCamera.main || PlayerCamera.main.body!=owner ||
-           msg is not JArray row || row.Count!=3 || (string)row[0]!=request ||
+           msg is not JArray row || (row.Count!=3 && row.Count!=4) || (string)row[0]!=request ||
            row[1].Type!=JTokenType.Integer || (int)row[1]<=0)return;
         var settings=AccidentSettings.Unpack(row[2]);
         if(settings==null)return;
+        PotBonus.Remote=row.Count==4?PotBonus.Unpack(row[3]):null;
         AccidentSettings.Remote=settings;key=(int)row[1];
     }
     internal static bool Ready(Body body)=>owner==body && key!=0 && AccidentSettings.Remote!=null;

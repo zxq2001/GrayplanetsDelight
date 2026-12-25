@@ -114,6 +114,7 @@ internal sealed partial class ZzzCookingMinigame : Minigame
         game.itemText.text="";
         game.UpdateHandSprite(true);
         view=new KitchenView(game,Hands,fry,wrap,dry,dough,juice,path.Refined,nutrient,cereal,burger,roast);
+        if(PotBonus.Eligible(recipe.result))view.UpdatePot(owner,false);
         if(roast!=null){
             string key=L.Attack();
             game.guideText.text=L.F("roast.guide",key);
@@ -266,6 +267,7 @@ internal sealed partial class ZzzCookingMinigame : Minigame
     internal void Advance(float dt)
     {
         game.exitTip.SetActive(false);
+        if(PotBonus.Eligible(recipe.result))view.UpdatePot(owner,accident!=Accident.None);
         // The first native plate belongs to Guide, the second to the optional item name.
         for(int i=0;i<game.textBackgrounds.Count;i++)game.textBackgrounds[i].SetActive(i==0);
         if(accident!=Accident.None){

@@ -11,10 +11,13 @@ public static class CraftApi
 
     /// <summary>Call once with the actual, newly produced solid items of one successful craft.</summary>
     public static void Complete(Body crafter, Recipe recipe, IEnumerable<Item> products)
+        =>Complete(crafter,recipe,products,null);
+
+    public static void Complete(Body crafter,Recipe recipe,IEnumerable<Item> products,CraftIngredients inputs)
     {
         if(!crafter || recipe?.result==null || recipe.result.isLiquid || products==null || Online.Client)return;
         Craft.Register(recipe);
-        Craft.Start(recipe.result,recipe.INT,crafter,out var previous);
+        Craft.Start(recipe.result,recipe.INT,crafter,out var previous,inputs);
         try{
             foreach(Item item in products)if(item && Quality.Get(item)==null)Craft.Pick(item);
         }finally{Craft.End(previous);}
@@ -22,11 +25,14 @@ public static class CraftApi
 
     /// <summary>Wrap synchronous AddLiquid calls for one batch. The supplied action performs the actual filling.</summary>
     public static void Fill(Body crafter, Recipe recipe, Action fill)
+        =>Fill(crafter,recipe,fill,null);
+
+    public static void Fill(Body crafter,Recipe recipe,Action fill,CraftIngredients inputs)
     {
         if(fill==null)throw new ArgumentNullException(nameof(fill));
         if(!crafter || recipe?.result==null || !recipe.result.isLiquid || Online.Client){fill();return;}
         Craft.Register(recipe);
-        Craft.Start(recipe.result,recipe.INT,crafter,out var previous);
+        Craft.Start(recipe.result,recipe.INT,crafter,out var previous,inputs);
         try{fill();}finally{Craft.End(previous);}
     }
 }

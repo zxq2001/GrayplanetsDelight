@@ -115,6 +115,7 @@ internal static class L
         if(parent!=name)Overlay(parent);
         if(isChinese && !name.Equals("zh-CN",StringComparison.OrdinalIgnoreCase))Overlay("zh-CN");
         Overlay(name);
+        CookingPot.RefreshLabel();
     }
     internal static string T(string key){
         if(string.IsNullOrEmpty(key))return "";
@@ -127,10 +128,10 @@ internal static class L
         string.Format(CultureInfo.InvariantCulture,T(key),args);
     internal static string Tier(int n){
         Ensure();
-        char glyph="ⅠⅡⅢ"[n-1];
+        char glyph="ⅠⅡⅢⅣ"[n-1];
         var label=GlobalDark.main?GlobalDark.main.tooltipDescObj:null;
         if(isChinese && (!label || !label.font || label.font.HasCharacter(glyph,true)))return glyph.ToString();
-        return new string('I',n);
+        return n==4?"IV":new string('I',n);
     }
     internal static string Attack()=>KeyBinds.GetBind("attack") switch {
         KeyCode.None or KeyCode.Mouse0=>T("input.left"),

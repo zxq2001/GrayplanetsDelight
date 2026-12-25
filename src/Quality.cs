@@ -8,20 +8,24 @@ namespace GrayplanetsDelight;
 
 internal sealed class Payload
 {
-    public int version=1;
+    public int version=3;
     public string id;
     public Batch solid;
     public Dictionary<string,Batch> drinks;
     public Payload Clone()=>new Payload{id=id,solid=solid,drinks=drinks==null?null:new Dictionary<string,Batch>(drinks)};
     static bool Allowed(Dictionary<string,int> catalog,string key,Batch b)
     {
-        if(b==null || b.v?.Length!=8 || !catalog.TryGetValue(key,out int mask))return false;
-        for(int j=0;j<8;j++)if((mask & (1<<j))==0 && b.v[j]!=0)return false;
-        return true;
+        // Inheritance may add any group outside the random pool. Decay is checked separately.
+        return b?.v?.Length==8 && catalog.ContainsKey(key);
     }
     public bool Valid(Item item,bool strict)
     {
-        if(version!=1 || id!=item.id)return false;
+        if(version==1 || version==2){
+            RuleBook.UpgradeNutrition(solid,version);
+            if(drinks!=null)foreach(var batch in drinks.Values)RuleBook.UpgradeNutrition(batch,version);
+            version=3;
+        }
+        if(version!=3 || id!=item.id)return false;
         if(solid!=null)return drinks==null && !item.GetComponent<WaterContainerItem>() &&
             (!strict || (Allowed(Catalog.Items,id,solid) && (solid.v[2]==0 || item.Stats.rotSpeed>0))) &&
             Plugin.Rules.Valid(solid,false,strict);
@@ -136,7 +140,7 @@ internal static class LiquidFlow
         }else incoming=Craft.Incoming(__0);
         if(incoming==null && old==null)return;
         double before=Math.Max(0,__instance.AmountOf(__0)-__result);
-        Quality.SetLiquid(item,__0,Batch.Mix(old,before,incoming,__result));
+        Quality.SetLiquid(item,__0,Batch.Mix(old,before,incoming,__result,__0));
     }
     [HarmonyPatch(typeof(WaterContainerItem),"Drain"),HarmonyPostfix]
     static void Drain(WaterContainerItem __instance) => Prune(__instance);

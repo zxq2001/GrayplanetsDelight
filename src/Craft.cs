@@ -21,7 +21,7 @@ internal sealed class Profile
     internal Profile(Recipe recipe,JObject desc)
     {
         Difficulty=recipe.INT;
-        Denied=recipe.isRepair || Catalog.Blocked(desc);
+        Denied=recipe.isRepair || CookingPot.IsPlain(recipe) || Catalog.Blocked(desc);
         using var sha=SHA256.Create();
         Key=Convert.ToBase64String(sha.ComputeHash(Encoding.UTF8.GetBytes(desc.ToString(Formatting.None))));
     }
@@ -40,16 +40,19 @@ internal static class Craft
     {
         public RecipeResult Result;
         public double Probability;
+        internal CraftIngredients Inputs;
+        internal PotBonus Bonus;
         public int CookingScore=60;
         public int Intelligence;
         public float Retained=1;
         internal Cooking.Ticket Ticket;
         internal bool Produced;
         public readonly Dictionary<string,Batch> Rolls=new();
-        public Batch Get(string key,int mask)
+        public Batch Get(string key,int mask,bool canDecay=false)
         {
             if(!Rolls.TryGetValue(key,out var value)){
-                value=Plugin.Rules.Roll(mask,Probability,CookingScore,Intelligence);
+                var fresh=Plugin.Rules.Roll(mask,Probability,CookingScore,Intelligence,Bonus);
+                value=Plugin.Rules.Merge(fresh,Inputs,canDecay);
                 Rolls[key]=value;
                 Plugin.Trace($"Craft {key} p={Probability:P0} score={value?.score??0}");
             }
@@ -59,6 +62,7 @@ internal static class Craft
     [HarmonyPatch(typeof(Recipes),"SetUpRecipes"),HarmonyPostfix,HarmonyPriority(Priority.Last),HarmonyAfter("net.cucorelib","CasualtiesMP")]
     static void Setup()
     {
+        CookingPot.RefreshLabel();
         Profiles.Clear(); Known.Clear(); Legacy=false;
         var export=new JArray();
         foreach(Recipe recipe in Recipes.recipes){
@@ -95,16 +99,17 @@ internal static class Craft
                     Known.Add(p.Key);
         return Known.ToArray();
     }
-    internal static void Start(RecipeResult result,int requirement,Body body,out Session previous)
+    internal static void Start(RecipeResult result,int requirement,Body body,out Session previous,CraftIngredients inputs=null)
     {
         previous=current; current=null;
         if(Online.Client || !body || result==null || !Profiles.TryGetValue(result,out var p) || p.Denied)return;
         bool learned=requirement==0 && (Known.Contains(p.Key) || (Legacy && p.Difficulty>0));
         if(learned)Known.Add(p.Key);
         int score=Cooking.ScoreFor(result,body);
-        current=new Session{Result=result,CookingScore=score,Intelligence=body.skills.INT,
-            Probability=Plugin.Rules.Chance(body.skills.INT,p.Difficulty,learned,score)};
         var ticket=Cooking.Remote??Cooking.Local;
+        var bonus=PotBonus.ForCraft(result,body,inputs,ticket);
+        current=new Session{Result=result,Inputs=inputs,Bonus=bonus,CookingScore=score,Intelligence=body.skills.INT,
+            Probability=Plugin.Rules.Chance(body.skills.INT,p.Difficulty,learned,score,bonus)};
         if(ticket!=null && ticket.Body==body && ticket.Recipe.result==result){
             current.Ticket=ticket;
             ticket.SpawnAttempts++;
@@ -117,8 +122,8 @@ internal static class Craft
     }
     [HarmonyPatch(typeof(RecipeResult),"SpawnResult"),HarmonyPrefix,HarmonyPriority(Priority.First),HarmonyBefore("net.cucorelib")]
     static void Begin(RecipeResult __instance,int __0,out Session __state) =>
-        Start(__instance,__0,PlayerCamera.main?.body,out __state);
-    static void BeginMP(int __0,RecipeResult __1,Body __2,out Session __state) => Start(__1,__0,__2,out __state);
+        Start(__instance,__0,PlayerCamera.main?.body,out __state,IngredientCapture.Local?.Recipe.result==__instance?IngredientCapture.Local:null);
+    static void BeginMP(int __0,RecipeResult __1,Body __2,out Session __state) => Start(__1,__0,__2,out __state,IngredientCapture.Host);
     [HarmonyPatch(typeof(RecipeResult),"SpawnResult"),HarmonyPostfix]
     static void Spawned(bool __runOriginal)
     {
@@ -146,7 +151,7 @@ internal static class Craft
                         Quality.SetLiquid(__0,row.liquidId,s.Get("L:"+row.liquidId,m));
         } else if(Catalog.Items.TryGetValue(__0.id,out var mask)){
             if(__0.Stats.rotSpeed<=0)mask &= ~4;
-            Quality.SetSolid(__0,s.Get("I:"+__0.id,mask));
+            Quality.SetSolid(__0,s.Get("I:"+__0.id,mask,__0.Stats.rotSpeed>0));
         }
     }
     internal static Batch Incoming(string id)
@@ -171,7 +176,9 @@ internal static class Craft
         string id=w.stack[0].liquidId;
         var old=Quality.Liquid(w.GetComponent<Item>(),id);
         var src=Incoming(id);
-        if((Plugin.Rules.Grade(old?.score??0)>=5 || Plugin.Rules.Grade(src?.score??0)>=5) && !Batch.Equal(old,src))return -1f;
+        bool protectOld=old!=null && Plugin.Rules.Rank(Plugin.Rules.Rate(old.v))>=5;
+        bool protectNew=src!=null && Plugin.Rules.Rank(src)>=5;
+        if((protectOld || protectNew) && !(old!=null && src!=null && old.v.SequenceEqual(src.v)))return -1f;
         return space;
     }
     [HarmonyPatch(typeof(RecipeResult),"SpawnResult"),HarmonyTranspiler]
@@ -198,16 +205,35 @@ internal static class Craft
     {
         if(committing && undo!=null && !undo.ContainsKey(it))undo[it]=Quality.Get(it)?.Clone();
     }
+    // Together may refill an existing bottle before the host spends ingredients.
+    // Its failed-spawn cleanup discards new objects, not the contents of that bottle.
+    static readonly Dictionary<WaterContainerItem,List<LiquidStack>> fills=new();
+    [HarmonyPatch(typeof(WaterContainerItem),"AddLiquid"),HarmonyPrefix,HarmonyPriority(Priority.First),HarmonyBefore("CasualtiesMP")]
+    internal static void RememberFill(WaterContainerItem __instance,string __0)
+    {
+        if(!committing || current?.Result.isLiquid!=true || current.Result.id!=__0 ||
+            __instance.stack==null || fills.ContainsKey(__instance))return;
+        fills[__instance]=__instance.stack.Select(row=>new LiquidStack(row.liquidId,row.amount)).ToList();
+        BeforeChange(__instance.GetComponent<Item>());
+    }
     static void Transaction(Recipe __3)
     {
-        Register(__3);committing=true;undo=new Dictionary<Item,Payload>();
+        Register(__3);fills.Clear();committing=true;undo=new Dictionary<Item,Payload>();
     }
     static void Accepted() => committing=false;
     static void Finish()
     {
+        IngredientCapture.Host=null;
         var restore=committing;committing=false;
-        if(restore && undo!=null)foreach(var pair in undo)if(pair.Key) Quality.Set(pair.Key,pair.Value);
-        undo=null;
+        try{
+            if(!restore)return;
+            foreach(var pair in fills){
+                if(!pair.Key)continue;
+                pair.Key.stack=pair.Value;
+                pair.Key.UpdateCondition();
+            }
+            if(undo!=null)foreach(var pair in undo)if(pair.Key)Quality.Set(pair.Key,pair.Value);
+        }finally{fills.Clear();undo=null;}
     }
     static void Note(int __0) => Learn(__0);
     internal static void Install()
@@ -217,6 +243,8 @@ internal static class Craft
         Plugin.H.Patch(M("PlayerCamera_TryCraft_MultiplayerPatch","RecipeResult_SpawnResult"),
             prefix:Patch(nameof(BeginMP)),postfix:Patch(nameof(Spawned)),transpiler:Patch(nameof(Protect)),
             finalizer:Patch(nameof(End)),ilmanipulator:null);
+        PotBatch.Install(M("PlayerCamera_TryCraft_MultiplayerPatch","RecipeResult_SpawnResult"));
+        Plugin.H.Patch(M("CraftCommit","LiftIngredients"),prefix:Plugin.Hook(typeof(IngredientCapture),"Lift"));
         Plugin.H.Patch(M("CraftCommit","Commit"),prefix:Patch(nameof(Transaction)),finalizer:Patch(nameof(Finish)));
         Plugin.H.Patch(M("CraftCommit","AcceptRewards"),prefix:Patch(nameof(Accepted)));
         Plugin.H.Patch(M("PlayerCheckpoint","NoteBlueprint"),postfix:Patch(nameof(Note)));
