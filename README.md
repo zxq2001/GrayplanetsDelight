@@ -68,10 +68,9 @@ Without base recovery, a positive hunger or thirst trait grants 0.5 / 1 / 2 / 4 
 
 ## Cooking minigames
 
-Select a single serving or a batch in the crafting menu and click Craft. Minigames cover both pot recipes, the liquids `soup`, `producejuice` and `refinedjuice`, the solids `pancake`, `foliagemeal`, `pemmican`, `bread`, `nutrientbar`, `burger` and `cookedanimalflesh`, and the prefilled `bowlofcereal`. Food settings and recipe exclusions still apply.
+Select a single serving or a batch in the crafting menu and click Craft. Minigames cover the liquids `soup`, `producejuice` and `refinedjuice`, the solids `pancake`, `foliagemeal`, `pemmican`, `bread`, `nutrientbar`, `burger` and `cookedanimalflesh`, and the prefilled `bowlofcereal`. Food settings and recipe exclusions still apply.
 
-- **Water (Pot, 500 mL)** — Hold or tap the attack key to raise the heat and release to cool. Keep the pointer in the white zone on the vertical bar for a total of **3 seconds**. Leaving the zone pauses progress. Higher Intelligence widens the zone. It drifts slowly and narrows as you cook. Shorter cooking times earn higher scores.
-- **Fat (Pot, 300 mL)** — Drag from the circle to the right twice, cutting through both pieces each time. Once they line up vertically, cut down through both. Press again after the pieces land in the pot and accumulate **5 seconds** in the white zone. Cutting counts for 30% and heat control for 70%. The timer excludes cutting and the drop into the pot.
+Two new high-yield recipes, **Water (Pot, 500 mL)** and **Fat (Pot, 300 mL)**, require a cooking pot and feature a dedicated simmering minigame. The original filtered water and fat recipes now skip quality calculations and produce liquids with no quality grade or traits.
 
 Use the attack key (left mouse button by default). The minigames show your character's paws. Stirring follows your dominant hand, while the pancake spatula stays in the lower right. Press Esc or the item interaction key to cancel. Losing focus or consciousness also interrupts cooking. Interruptions preserve ingredients. The game rechecks ingredients and crafts the item only after completion.
 
