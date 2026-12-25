@@ -54,6 +54,8 @@ internal static class Cooking
     {
         var a=r?.result;
         if(!Plugin.CookingGames.Value || a==null || r.isRepair)return false;
+        if(a.isLiquid && (a.id=="water" || a.id=="fat"))
+            return CookingPot.IsBatch(r) && Catalog.Liquids.ContainsKey(a.id) && !Catalog.Blocked(Catalog.Describe(r));
         if(!a.isLiquid && a.id=="bowlofcereal")
             return a.dontDrainResultLiquid && Catalog.Liquids.ContainsKey("cereal") && !Catalog.Blocked(Catalog.Describe(r));
         if(a.isLiquid ? (a.id!="soup" && a.id!="producejuice" && a.id!="refinedjuice") || !Catalog.Liquids.ContainsKey(a.id)

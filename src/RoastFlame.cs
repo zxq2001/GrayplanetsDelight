@@ -21,6 +21,34 @@ internal sealed class RoastFlame
         else Fire(time);
         Texture.SetPixels32(pixels);Texture.Apply(false);
     }
+    // The strength of the fire only scales the envelope. Its phase depends on
+    // the clock alone, so heating and cooling never make the flames jump.
+    internal void Simmer(float t,float heat,bool front)
+    {
+        System.Array.Clear(pixels,0,pixels.Length);
+        for(int i=0;i<(front?5:11);i++){
+            int n=i-(front?2:5);
+            float phase=t*(4.2f+1.15f*Mathf.Sin(i*4.9f))+i*4+(front?1.9f:0);
+            float bend=3.7f*Mathf.Sin(phase*.68f);
+            float flutter=.92f+.22f*Mathf.Sin(phase)+.14f*Mathf.Cos(1.93f*phase);
+            float peak=(front?10+28*heat:19+46*heat)*(flutter-.018f*Mathf.Abs(n));
+            float width=((front?7.8f:8.2f)+.7f*Mathf.Cos(i*3.8f))*(.81f+.42f*heat);
+            float x0=w*.5f+n*(front?12:9);
+            int y0=h-1-48-(front?52:51)-Mathf.RoundToInt(2*Mathf.Sin(1.6f*i));
+            for(int layer=0;layer<3;layer++){
+                float high=peak*(1-.21f*layer);
+                for(int j=0;j<high && y0+j<h;j++){
+                    float f=j/high,x=x0+f*(bend+3*Mathf.Sin(phase+f*7));
+                    float r=width*(1-.23f*layer)*Mathf.Pow(1-f,.71f)*(.93f+.18f*Mathf.Cos(phase+11*f));
+                    int start=Mathf.RoundToInt(x-r),end=start+Mathf.Max(1,Mathf.RoundToInt(2*r));
+                    int row=(y0+j)*w;
+                    for(int k=Mathf.Max(0,start);k<Mathf.Min(w,end);k++)
+                        if(pixels[row+k].r<palette[layer].r)pixels[row+k]=palette[layer];
+                }
+            }
+        }
+        Texture.SetPixels32(pixels);Texture.Apply(false);
+    }
     void Fire(float t){
         for(int j=0;j<11;j++){
             int n=j-5;

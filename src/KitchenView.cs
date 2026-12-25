@@ -84,7 +84,7 @@ internal sealed partial class KitchenView
         label.outlineWidth=.18f;
         return label;
     }
-    internal KitchenView(MinigameBase g,CookingHands hands,bool fry,WrapPath wrap=null,PemmicanPath dry=null,DoughPath dough=null,JuicePath juice=null,bool refined=false,BarPath nutrient=null,CerealPath cereal=null,BurgerPath burger=null,RoastPath roast=null)
+    internal KitchenView(MinigameBase g,CookingHands hands,bool fry,WrapPath wrap=null,PemmicanPath dry=null,DoughPath dough=null,JuicePath juice=null,bool refined=false,BarPath nutrient=null,CerealPath cereal=null,BurgerPath burger=null,RoastPath roast=null,SimmerPath simmer=null)
     {
         host=g;
         this.hands=hands;
@@ -99,6 +99,20 @@ internal sealed partial class KitchenView
         root.sizeDelta=Vector2.one*1048;
         root.SetAsFirstSibling();
         try{
+            if(simmer!=null){
+                PrepareSimmer(simmer);
+                if(simmer.Fat){
+                    MakeSupport(root,545);
+                    paw=Layer<Image>(root,"Grasp",0,0);
+                    simmerGuide=Layer<SimmerGuide>(root,"CutGuide",1048,1048);
+                    simmerGuide.Path=simmer;
+                }
+                MakeBar();
+                bar.anchoredPosition=new Vector2(.39f*1048,0);
+                bar.localRotation=Quaternion.Euler(0,0,90);
+                native.enabled=false;
+                return;
+            }
             if(roast!=null){
                 Sheet("roastFire",280,272,200,257);
                 fireSheet=LiveFlame("FireCore",104,72,208,156,200,229,out coreFlame);
@@ -282,14 +296,16 @@ internal sealed partial class KitchenView
         if(logFlame!=null)UnityEngine.Object.Destroy(logFlame.Texture);
         if(sauceMap)UnityEngine.Object.Destroy(sauceMap);
     }
-    internal void Window(FryWindow w)
+    Color32[] ramp;
+    internal void Window(FryWindow w)=>Window(w.Left,w.Right);
+    void Window(double left,double right)
     {
-        var line=new Color32[strip.width];
-        for(int i=0;i<line.Length;i++){
-            byte b=(byte)Math.Round(w.Light((i+.5)/line.Length)*255);
-            line[i]=new Color32(b,b,b,255);
+        ramp??=new Color32[strip.width];
+        for(int i=0;i<ramp.Length;i++){
+            byte b=(byte)Math.Round(FryWindow.Light((i+.5)/ramp.Length,left,right)*255);
+            ramp[i]=new Color32(b,b,b,255);
         }
-        strip.SetPixels32(line);strip.Apply(false);
+        strip.SetPixels32(ramp);strip.Apply(false);
     }
     internal void Stir(StirPath path,float dt,bool dipped)
     {

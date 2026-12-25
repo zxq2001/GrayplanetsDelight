@@ -14,7 +14,7 @@ using UnityEngine;
 
 namespace GrayplanetsDelight;
 
-[BepInPlugin(Id, "灰星乐事 · Grayplanet's Delight", "2.1.0")]
+[BepInPlugin(Id, "灰星乐事 · Grayplanet's Delight", "2.2.0")]
 [BepInIncompatibility("zxq.cu.foodquality")]
 [BepInDependency("net.cucorelib")]
 [BepInDependency("CasualtiesMP", BepInDependency.DependencyFlags.SoftDependency)]
@@ -63,7 +63,7 @@ public sealed class Plugin : BaseUnityPlugin
         L.Init(Config);
         PotBonus.Load(Config);
         AccidentSettings.Local=AccidentSettings.Load(Config);
-        CookingGames=Config.Bind("Crafting","CookingMinigames",true,"Enable all cooking minigames. Match this setting across players. / 制作肉汤、煎饼、叶片餐、干肉饼、面包、营养棒、汉堡、烤熟的动物肉块、谷物碗、粗制果汁与精制果汁时进入烹饪小游戏。联机双方应保持一致。");
+        CookingGames=Config.Bind("Crafting","CookingMinigames",true,"Enable cooking minigames, including pot water and fat. Match this setting across players. / 制作肉汤、煎饼、叶片餐、干肉饼、面包、营养棒、汉堡、烤熟的动物肉块、谷物碗、粗制果汁、精制果汁、锅制水与锅制脂肪时进入烹饪小游戏。联机双方应保持一致。");
         LimbVisuals=Config.Bind("CookingLimbSystem","EnableLimbVisuals",true,"Show missing limbs. Prostheses use the regular hand sprite. / 使用原版断肢贴图。已装义肢使用正常手型。");
         LimbPenalties=Config.Bind("CookingLimbSystem","EnableLimbPenalties",true,"Adjust controls for missing hands. / 根据缺失的手调整烹饪操作手感。");
         LimbMultiplier=Config.Bind("CookingLimbSystem","LimbPenaltyMultiplier",1f,
@@ -100,7 +100,7 @@ public sealed class Plugin : BaseUnityPlugin
             CookingPot.Register();
             if(Chainloader.PluginInfos.ContainsKey("org.bepinex.plugins.qol_unknown")) { Storage.Install(); Cooking.InstallQoL(); PotPlanning.Install(); }
             if (Together) { Craft.Install(); Online.Install(); CookingWire.Install(); KitchenNetwork.Install(); }
-            Log.LogInfo($"Grayplanet's Delight 2.1.0 ready. Items={Catalog.Items.Count}, liquids={Catalog.Liquids.Count}, Together={Together}, protection={Protect.Value}, minigames={CookingGames.Value}");
+            Log.LogInfo($"Grayplanet's Delight 2.2.0 ready. Items={Catalog.Items.Count}, liquids={Catalog.Liquids.Count}, Together={Together}, protection={Protect.Value}, minigames={CookingGames.Value}");
             ready=true;
         } catch(Exception e) {
             Log.LogError("Grayplanet's Delight failed to install. Removing its patches. "+e);

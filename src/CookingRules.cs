@@ -18,7 +18,8 @@ internal readonly struct FryWindow
         Right=Left+width;
     }
     // The hint is flat across the whole possible region. No pixel singles out Target.
-    public double Light(double x)=>Math.Clamp(1-Math.Max(Left-x,x-Right)/.085,0,1);
+    public double Light(double x)=>Light(x,Left,Right);
+    internal static double Light(double x,double left,double right)=>Math.Clamp(1-Math.Max(left-x,x-right)/.085,0,1);
     public double Score(double heat)=>100*Math.Exp(-Math.Pow((heat-Target)/.14,2));
     // 0 = batter, 1 = set, 2 = perfectly cooked, 3 = overdone, 4 = burnt.
     public double Doneness(double heat)=>heat<=Target

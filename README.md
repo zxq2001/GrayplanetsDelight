@@ -2,11 +2,11 @@
 
 **English** | [简体中文](./README.zh-CN.md)
 
-**2.1.0** · Cooking for Casualties Unknown · [MITNC-1.0](LICENSE)
+**2.2.0** · Cooking for Casualties Unknown · [Changelog](CHANGELOG.md#english) · [MITNC-1.0](LICENSE)
 
 Slice ingredients, flip pancakes, knead dough or roast meat over a campfire. Your technique, character intelligence and recipe difficulty affect the quality and traits of the food you make.
 
-- **11 foods and drinks, 10 minigames.** Soup and refined juice share a stirring minigame with different timing and tolerances.
+- **13 recipes with minigames.** Soup and refined juice share a stirring minigame. Both pot recipes use heat control, and rendering fat starts with cutting meat.
 - **Food and drink quality.** Items keep their original IDs. Traits persist in saves and carry over when you mix drinks.
 - **Limbs and accidents.** Limb condition affects how you handle tools and ingredients. Accidents, injuries and missing limb penalties have separate settings.
 - **Multiplayer and batch crafting.** Tested in isolation with Together 5.5.9–5.5.11 and QoL Unknown 1.1.9.
@@ -39,7 +39,7 @@ The build produces `bin/Release/netstandard2.1/GrayplanetsDelight.dll`. The DLL 
 Install BepInEx 5 and CUCoreLib 1.2.0 or later in the game directory.
 
 1. Close the game. Place `GrayplanetsDelight.dll` in `BepInEx/plugins/`. Remove duplicate copies when upgrading. The host and all clients should use the same version.
-2. Start the game and look for `Grayplanet's Delight 2.1.0 ready` in `BepInEx/LogOutput.log`. The first launch creates the configuration files. Restart after changing settings.
+2. Start the game and look for `Grayplanet's Delight 2.2.0 ready` in `BepInEx/LogOutput.log`. The first launch creates the configuration files. Restart after changing settings.
 
 ## Cooking pot and recipes
 
@@ -55,7 +55,7 @@ The cooking pot (`gpd_cookingpot`) fits on a belt. It holds 1,500 mL, weighs 1.5
 
 Filtering in place takes priority. Otherwise, matching contents take priority over empty pots, with ties decided by ingredient search order. With `ProtectHighQualityDrinks` enabled, empty pots take priority over drinks graded Excellent or higher. The pot stays in place. Batch crafting checks capacity on every step. Existing contents only mix by volume after production and never contribute inherited traits.
 
-**Quality.** Both pot recipes use a score of 60 without a minigame. Rendered fat inherits traits from both portions of meat. The original 50 mL filtered water and 100 mL fat recipes no longer roll or inherit traits. Existing liquids keep their effects.
+**Quality** for both pot recipes depends on your cooking score. Disabling minigames sets the score to 60. Rendered fat inherits traits from both portions of meat. The original 50 mL filtered water and 100 mL fat recipes skip minigames and quality calculations entirely. They neither roll nor inherit traits. Existing liquids keep their effects.
 
 **Pot bonus.** Soup, refined juice, pancakes and pemmican benefit from a pot in your inventory or within pickup reach on the ground. The pot may contain any liquid. A green indicator appears in the minigame. The game checks again at settlement. A serious accident cancels the bonus. Both pot recipes receive the bonus automatically. Extra pots do not stack. Inherited traits and negative tier odds stay unchanged.
 
@@ -133,7 +133,10 @@ For example, 50 mL of Energizing I water grants 1 Energy. Add 50 mL of plain wat
 
 ## Cooking minigames
 
-Select a single serving or a batch in the crafting menu and click Craft. Ten minigames cover the liquids `soup`, `producejuice` and `refinedjuice`, the solids `pancake`, `foliagemeal`, `pemmican`, `bread`, `nutrientbar`, `burger` and `cookedanimalflesh`, and the prefilled `bowlofcereal`. Food settings and recipe exclusions still apply. Other products follow the usual crafting process.
+Select a single serving or a batch in the crafting menu and click Craft. Minigames cover both pot recipes, the liquids `soup`, `producejuice` and `refinedjuice`, the solids `pancake`, `foliagemeal`, `pemmican`, `bread`, `nutrientbar`, `burger` and `cookedanimalflesh`, and the prefilled `bowlofcereal`. Food settings and recipe exclusions still apply.
+
+- **Water (Pot, 500 mL)** — Hold or tap the attack key to raise the heat and release to cool. Keep the pointer in the white zone on the vertical bar for a total of **3 seconds**. Leaving the zone pauses progress. Higher Intelligence widens the zone. It drifts slowly and narrows as you cook. Shorter cooking times earn higher scores.
+- **Fat (Pot, 300 mL)** — Drag from the circle to the right twice, cutting through both pieces each time. Once they line up vertically, cut down through both. Press again after the pieces land in the pot and accumulate **5 seconds** in the white zone. Cutting counts for 30% and heat control for 70%. The timer excludes cutting and the drop into the pot.
 
 Use the attack key (left mouse button by default). The minigames show your character's paws. Stirring follows your dominant hand, while the pancake spatula stays in the lower right. Press Esc or the item interaction key to cancel. Losing focus or consciousness also interrupts cooking. Interruptions preserve ingredients. The game rechecks ingredients and crafts the item only after completion.
 

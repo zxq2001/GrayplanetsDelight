@@ -12,9 +12,11 @@ public sealed class CraftIngredients
     internal readonly Recipe Recipe;
     public CraftIngredients() {}
     internal readonly PotBatch Pot;
+    readonly bool plain;
     internal CraftIngredients(Recipe recipe)
     {
         Recipe=recipe;
+        plain=recipe?.result!=null && CookingPot.IsPlain(recipe);
         if(CookingPot.IsBatch(recipe))Pot=new PotBatch(recipe);
     }
 
@@ -40,7 +42,7 @@ public sealed class CraftIngredients
     // Match RecipeItem.UseItem's first eligible liquid, including quality-to-mL conversion.
     internal void Capture(RecipeItem input,Item item)
     {
-        if(!item)return;
+        if(plain || !item)return;
         Pot?.Record(input,item);
         if(!input.isLiquid){
             if(input.destroyItem)AddSolid(item);

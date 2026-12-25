@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
-    <Version>2.1.0</Version>
+    <Version>2.2.0</Version>
     <Product>灰星乐事 · Grayplanet's Delight</Product>
     <!-- The SDK SourceLink GitHub provider rejects 64-character Git object IDs. -->
     <EnableSourceLink>false</EnableSourceLink>

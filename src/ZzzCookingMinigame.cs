@@ -16,14 +16,14 @@ internal sealed partial class ZzzCookingMinigame : Minigame
     readonly AccidentSettings settings=AccidentSettings.Current;
     internal readonly CookingHands Hands;
     bool Stirring=>!fry && wrap==null && dry==null && dough==null && juice==null &&
-        nutrient==null && cereal==null && burger==null && roast==null;
+        nutrient==null && cereal==null && burger==null && roast==null && simmer==null;
     internal HandMode Mode=>dough!=null || nutrient!=null && (nutrient.Forming || Hands.BothMissing)?HandMode.Pair:
-        Stirring || dry!=null&&!dry.Press || juice!=null?HandMode.Supported:HandMode.Solo;
+        Stirring || dry!=null&&!dry.Press || juice!=null || simmer?.Cutting==true?HandMode.Supported:HandMode.Solo;
     float swingClock,swingSize;
     Vector2 swing;
     internal void ApplyMotion(Vector2 previous,float dt)
     {
-        if(fry || finished)return;
+        if(fry || finished || simmer!=null&&!simmer.Cutting)return;
         var m=Hands.Response(Mode,Stirring,nutrient!=null,cereal==null?-1:cereal.Stock/3,nutrient?.Phase==BarPath.Stage.Press);
         if(m.Inertia==1 && m.Speed==1 && swing==Vector2.zero)return;
         Vector2 native=game.handVelocity;
@@ -58,6 +58,8 @@ internal sealed partial class ZzzCookingMinigame : Minigame
     readonly CerealPath cereal;
     readonly BurgerPath burger;
     readonly RoastPath roast;
+    readonly SimmerPath simmer;
+    string simmerMessage;
     KitchenView view;
     FryWindow window;
     bool heating,ready,finished;
@@ -73,6 +75,7 @@ internal sealed partial class ZzzCookingMinigame : Minigame
         Hands=new CookingHands(owner);
         panel=camera.craftingPanel.activeSelf;
         index=camera.selectedRecipe;
+        if(CookingPot.IsBatch(recipe))simmer=new SimmerPath(recipe.result.id=="fat",owner.skills.INT);
         if(recipe.result.id=="foliagemeal")wrap=new WrapPath(rng){LimbPenalty=Hands.MainPenalty};
         if(recipe.result.id=="pemmican")dry=new PemmicanPath(rng,owner.skills.INT){LimbPenalty=Hands.MainPenalty,SupportPenalty=Hands.SupportPenalty,Side=Hands.Side};
         if(recipe.result.id=="bread")dough=new DoughPath(rng,Hands.OneHand?Hands.Penalty:0){TearSensitivity=settings.Enabled && settings.Tears?settings.Sensitivity:0};
@@ -84,7 +87,7 @@ internal sealed partial class ZzzCookingMinigame : Minigame
         fry=recipe.result.id=="pancake";
     }
     public override HandSpriteType HandType()=>juice!=null?HandSpriteType.Wrench:
-        dry!=null && !dry.Pan?HandSpriteType.Blade:HandSpriteType.Grasp;
+        dry!=null && !dry.Pan || simmer?.Cutting==true?HandSpriteType.Blade:HandSpriteType.Grasp;
     public override string GuideLocaleString()=>string.Empty;
     public override bool NeedsItem()=>false;
     public override void Start()
@@ -99,7 +102,8 @@ internal sealed partial class ZzzCookingMinigame : Minigame
         }
         oldShake=game.handShakeForce;
         game.handShakeForce=WorldGeneration.GetRunSettingFloat("minigamehandshake");
-        game.handPos=roast!=null?WrapPath.Screen(roast.Point):
+        game.handPos=simmer!=null?SimmerPath.Screen(SimmerPath.Starts[0]):
+            roast!=null?WrapPath.Screen(roast.Point):
             burger!=null?WrapPath.Screen(burger.Hand):
             cereal!=null?WrapPath.Screen(cereal.Grip):
             nutrient!=null?WrapPath.Screen(nutrient.Origin):
@@ -113,9 +117,11 @@ internal sealed partial class ZzzCookingMinigame : Minigame
         game.itemImage.enabled=false;
         game.itemText.text="";
         game.UpdateHandSprite(true);
-        view=new KitchenView(game,Hands,fry,wrap,dry,dough,juice,path.Refined,nutrient,cereal,burger,roast);
+        view=new KitchenView(game,Hands,fry,wrap,dry,dough,juice,path.Refined,nutrient,cereal,burger,roast,simmer);
         if(PotBonus.Eligible(recipe.result))view.UpdatePot(owner,false);
-        if(roast!=null){
+        if(simmer!=null){
+            ShowSimmer();
+        }else if(roast!=null){
             string key=L.Attack();
             game.guideText.text=L.F("roast.guide",key);
             view.Roast(roast,Vector2.zero);
@@ -147,6 +153,23 @@ internal sealed partial class ZzzCookingMinigame : Minigame
             view.Grip(game.handPos,0);
         }
         if(panel)camera.craftingPanel.SetActive(false);
+    }
+    void ShowSimmer(){
+        string key=simmer.Stage switch {
+            SimmerPath.Phase.Cut=>simmer.Cuts==0?"simmer.first":simmer.Cuts==1?"simmer.second":"simmer.last",
+            SimmerPath.Phase.Align=>"simmer.align",
+            SimmerPath.Phase.Drop=>"",
+            _ when !simmer.Started=>"simmer.start",
+            _=>simmer.Band==SimmerPath.Temperature.Good?"simmer.good":
+                simmer.Band==SimmerPath.Temperature.High?"simmer.high":"simmer.low"
+        };
+        if(simmerMessage!=key){
+            simmerMessage=key;
+            game.guideText.text=key==""?"":key=="simmer.start"?L.F(key,L.Attack(),simmer.Goal):
+                simmer.Cutting?L.F(key,L.Attack()):L.T(key);
+        }
+        if(game.textBackgrounds.Count>0)game.textBackgrounds[0].SetActive(key!="");
+        view.Simmer(simmer,game.handPos);
     }
     void BurgerInstructions(){
         string key=L.Attack();
@@ -217,7 +240,9 @@ internal sealed partial class ZzzCookingMinigame : Minigame
     public override void PhysicsUpdate(float deltaTime)
     {
         if(accident!=Accident.None || pending!=Accident.None)return;
-        if(fry){
+        if(simmer!=null){
+            simmer.Sample(SimmerPath.Local(game.handPos));
+        }else if(fry){
             game.handPos=KitchenView.FryGrip;
             game.handVelocity=Vector2.zero;
         }else if(cereal!=null || burger!=null || roast!=null){
@@ -257,7 +282,7 @@ internal sealed partial class ZzzCookingMinigame : Minigame
                !Application.isFocused || camera.woundView.activeSelf || camera.tradeMenu.activeSelf){
                 game.EndMinigame();return;
             }
-            Advance(wrap!=null || dry!=null || dough!=null || juice!=null || nutrient!=null || cereal!=null || burger!=null || roast!=null?Time.unscaledDeltaTime:Time.deltaTime);
+            Advance(wrap!=null || dry!=null || dough!=null || juice!=null || nutrient!=null || cereal!=null || burger!=null || roast!=null || simmer!=null?Time.unscaledDeltaTime:Time.deltaTime);
         }catch(Exception e){
             Plugin.Log.LogError("Cooking interrupted: "+e);
             finished=false;
@@ -269,7 +294,7 @@ internal sealed partial class ZzzCookingMinigame : Minigame
         game.exitTip.SetActive(false);
         if(PotBonus.Eligible(recipe.result))view.UpdatePot(owner,accident!=Accident.None);
         // The first native plate belongs to Guide, the second to the optional item name.
-        for(int i=0;i<game.textBackgrounds.Count;i++)game.textBackgrounds[i].SetActive(i==0);
+        for(int i=simmer==null?0:1;i<game.textBackgrounds.Count;i++)game.textBackgrounds[i].SetActive(i==0);
         if(accident!=Accident.None){
             pause+=dt;
             float progress=Mathf.Clamp01(pause/(Spilled?.95f:.5f));
@@ -286,7 +311,13 @@ internal sealed partial class ZzzCookingMinigame : Minigame
             }
         }
         if(!game.handClicking)ready=true;
-        if(roast!=null){
+        if(simmer!=null){
+            simmer.Advance(SimmerPath.Local(game.handPos),ready&&game.handStartedClicking,game.handClicking,dt);
+            if(simmer.Hit)camera.PlayUISound(PlayerCamera.UISoundType.MiniClick,.75f);
+            if(simmer.Miss)camera.PlayUISound(PlayerCamera.UISoundType.Deny);
+            if(simmer.Done){finished=true;score=simmer.Score;}
+            else ShowSimmer();
+        }else if(roast!=null){
             roast.Advance(WrapPath.Local(game.handPos),ready&&game.handClicking,dt,game.handVelocity,Hands.MainPenalty);
             if(roast.Done){finished=true;score=roast.Score;}
             else{
