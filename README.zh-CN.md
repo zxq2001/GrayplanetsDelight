@@ -2,7 +2,7 @@
 
 [English](https://github.com/zxq2001/GrayplanetsDelight#readme-ov-file) | **简体中文**
 
-**2.2.0** · Casualties Unknown 烹饪模组 · [更新日志](CHANGELOG.md#简体中文) · [MITNC-1.0](LICENSE)
+**2.2.0** · Casualties Unknown 烹饪模组 · [更新日志](CHANGELOG.md#简体中文) · [MITNC-1.1](LICENSE)
 
 把食物制作变成可以亲手操作的小游戏。切菜、煎饼、揉面，或烤串。角色智力、配方难度和操作成绩共同影响成品的品质与词条。
 
@@ -155,4 +155,4 @@ else
 
 ## 许可
 
-本项目采用 [MIT + NO CLAUDE License 1.0](LICENSE)（`LicenseRef-MITNC-1.0`）。该许可基于 MIT，排除 Anthropic 及许可证列明的相关方，属于源码可用许可。具体范围以 LICENSE 原文为准。游戏和第三方依赖各自适用其原有许可。
+本项目采用 [MIT + No Capture License 1.1](LICENSE)（`LicenseRef-MITNC-1.1`）。该许可基于 MIT，属于源码可用许可。第 2 条根据相关方的 AI 训练行为及其对研究或模型访问的限制，界定哪些主体不获授权。游戏和第三方依赖各自适用其原有许可。

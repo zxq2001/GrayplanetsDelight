@@ -2,7 +2,7 @@
 
 **English** | [简体中文](./README.zh-CN.md)
 
-**2.2.0** · Cooking for Casualties Unknown · [Changelog](CHANGELOG.md#english) · [MITNC-1.0](LICENSE)
+**2.2.0** · Cooking for Casualties Unknown · [Changelog](CHANGELOG.md#english) · [MITNC-1.1](LICENSE)
 
 Slice ingredients, flip pancakes, knead dough or roast meat over a campfire. Your technique, character intelligence and recipe difficulty affect the quality and traits of the food you make.
 
@@ -155,4 +155,4 @@ else
 
 ## License
 
-[MIT + NO CLAUDE License 1.0](LICENSE) (`LicenseRef-MITNC-1.0`) is a source-available license based on MIT. It excludes Anthropic and the other parties defined in the license. See LICENSE for the full terms. The game and third-party dependencies retain their own licenses.
+This project uses the [MIT + No Capture License 1.1](LICENSE) (`LicenseRef-MITNC-1.1`), a source-available license based on MIT. Section 2 defines which parties are excluded based on their AI training practices and restrictions on research or model access. The game and third-party dependencies retain their own licenses.
