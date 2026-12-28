@@ -177,6 +177,7 @@ internal static class Cooking
         var cook=new ZzzCookingMinigame(cam,recipe);
         try{
             // Local activity. Together.StartMinigame would open an unrelated shared medical session.
+            BitePose.Interrupt(cam.body);
             g.currentMinigame=cook;
             cook.Start();
             return true;

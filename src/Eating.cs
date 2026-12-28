@@ -1,6 +1,7 @@
 using System;
 using System.Reflection;
 using System.Reflection.Emit;
+using System.Runtime.CompilerServices;
 using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
@@ -30,28 +31,35 @@ internal static class Eating
     static Bite bite;
     static double[] sip;
     [HarmonyPatch(typeof(Body),"UseItem"),HarmonyTranspiler]
-    static IEnumerable<CodeInstruction> Inventory(IEnumerable<CodeInstruction> instructions)=>Redirect(instructions);
+    static IEnumerable<CodeInstruction> Inventory(IEnumerable<CodeInstruction> instructions)=>WrapUse(instructions,nameof(Use));
     [HarmonyPatch(typeof(Body),"UseItemInHand"),HarmonyTranspiler]
-    static IEnumerable<CodeInstruction> Hand(IEnumerable<CodeInstruction> instructions)=>Redirect(instructions);
-    internal static IEnumerable<CodeInstruction> Redirect(IEnumerable<CodeInstruction> instructions)
+    static IEnumerable<CodeInstruction> Hand(IEnumerable<CodeInstruction> instructions)=>WrapUse(instructions,nameof(Use));
+    internal static IEnumerable<CodeInstruction> Redirect(IEnumerable<CodeInstruction> instructions)=>WrapUse(instructions,nameof(Relay));
+    static IEnumerable<CodeInstruction> WrapUse(IEnumerable<CodeInstruction> instructions,string method)
     {
         int hits=0;
         foreach(var c in instructions){
             if(c.Calls(AccessTools.Method(typeof(ItemInfo.Use),"Invoke"))){
-                c.opcode=OpCodes.Call;c.operand=AccessTools.Method(typeof(Eating),nameof(Use));hits++;
+                c.opcode=OpCodes.Call;
+                c.operand=AccessTools.Method(typeof(Eating),method);
+                hits++;
             }
             yield return c;
         }
         if(hits!=1)Plugin.Log.LogWarning("Item use callback count "+hits);
     }
-    static void Use(ItemInfo.Use original,Body body,Item item)
+    static void Use(ItemInfo.Use original,Body body,Item item)=>Invoke(original,body,item,false);
+    static void Relay(ItemInfo.Use original,Body body,Item item)=>Invoke(original,body,item,true);
+    static void Invoke(ItemInfo.Use original,Body body,Item item,bool relay)
     {
         var previous=bite;
         var old=LiquidFlow.Source;
         var data=Quality.Get(item);
         float before=item.condition;
+        var previousMeal=Meal.Current;
         int blueprint=item.id=="blueprint" && item.TryGetComponent<BlueprintScript>(out var s)?s.recipeIndex:-1;
         bite=data?.solid!=null?new Bite{body=body,effects=data.solid}:null;
+        Meal.Current=Meal.Before(body,item,relay);
         if(item.id=="liquidcentrifuge")LiquidFlow.Source=new LiquidFlow.Pour{Values=data?.drinks};
         try {
             original(body,item);
@@ -62,7 +70,12 @@ internal static class Eating
                 bite.AddMissing(delta,1);
                 Apply(body,delta);
             }
-        } finally {bite=previous;LiquidFlow.Source=old;}
+            Meal.Finish(body,item);
+        } finally {
+            bite=previous;LiquidFlow.Source=old;
+            var pending=Meal.Current;Meal.Current=previousMeal;
+            pending?.ReleaseSound();
+        }
     }
     internal static double WeightPercent(double value,float offset) =>
         value<=0 ? value : -value*Math.Clamp(offset/50d,-1d,1d);
@@ -70,6 +83,7 @@ internal static class Eating
     [HarmonyPatch(typeof(Body),"Eat",typeof(float),typeof(float),typeof(int)),HarmonyPrefix,HarmonyPriority(Priority.Last)]
     static void Eat(Body __instance,ref float __0,ref float __1,int __2)
     {
+        Meal.Current?.Taste(__instance,__instance.charType==2 && __2==2);
         if(bite==null || bite.body!=__instance)return;
         if(__instance.charType==2 && __2==2){bite.rejected=true;return;}
         bite.took=true;
@@ -82,14 +96,16 @@ internal static class Eating
     [HarmonyPatch(typeof(Body),"Drink"),HarmonyPrefix]
     static void Drink(Body __instance,ref float __0)
     {
+        Meal.Current?.Taste(__instance,false);
         if(bite==null || bite.body!=__instance)return;
         bite.took=true;
         if(__0>0){bite.hydration=true;__0*=(float)(1+bite.effects.v[1]/100);}
     }
 
     [HarmonyPatch(typeof(WaterContainerItem),"Drink"),HarmonyPrefix]
-    static void BeginSip(WaterContainerItem __instance,out double[] __state)
+    static void BeginSip(WaterContainerItem __instance,Body __0,string __2,out double[] __state)
     {
+        Meal.Current?.Sip(__0,__instance,__2);
         __state=sip;
         sip=Quality.Get(__instance.GetComponent<Item>())?.drinks!=null?new double[8]:null;
     }
@@ -139,5 +155,35 @@ internal static class Eating
         if(v[4]!=0) b.energy=Mathf.Clamp(b.energy+(float)v[4],0,100);
         if(v[5]!=0) b.temperature+=(float)Math.Min(v[5],Math.Max(0,Plugin.Rules.WarmLimit-b.temperature));
         if(v[7]!=0) b.sicknessAmount=Mathf.Clamp(b.sicknessAmount+(float)v[7],0,100);
+    }
+}
+
+// On the last bite the physical item is consumed at the resting hand before
+// the visual hand moves. Skip only the two break effects at that old position.
+[HarmonyPatch(typeof(Item),"Update")]
+internal static class BiteParticles
+{
+    static readonly ConditionalWeakTable<Item,object> eaten=new();
+    internal static void Consumed(Item item)=>eaten.GetOrCreateValue(item);
+    static bool LastBite(Item item)=>eaten.TryGetValue(item,out _);
+
+    [HarmonyTranspiler]
+    static IEnumerable<CodeInstruction> SuppressBreak(IEnumerable<CodeInstruction> instructions)
+    {
+        var code=instructions.ToList();
+        int start=code.FindIndex(c=>c.opcode==OpCodes.Ldstr && (string)c.operand=="ItemBreakParticle");
+        if(start<1 || code[start-1].opcode.FlowControl!=FlowControl.Cond_Branch ||
+           code[start-1].operand is not Label skip)return code;
+        int dust=code.FindIndex(start,c=>c.opcode==OpCodes.Ldstr && (string)c.operand=="DustMini");
+        if(dust<0 || dust-start>48)return code;
+        int end=code.FindIndex(dust,c=>c.opcode==OpCodes.Pop)+1;
+        if(end<=dust || end+2>=code.Count || !code[end].IsLdarg(0) ||
+           !code[end+2].Calls(AccessTools.Method(typeof(UnityEngine.Object),"Destroy",new[]{typeof(UnityEngine.Object)})))return code;
+        code.InsertRange(start,new[]{
+            new CodeInstruction(OpCodes.Ldarg_0),
+            CodeInstruction.Call(typeof(BiteParticles),nameof(LastBite)),
+            new CodeInstruction(OpCodes.Brtrue,skip)
+        });
+        return code;
     }
 }

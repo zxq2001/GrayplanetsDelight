@@ -24,7 +24,7 @@ public sealed class Plugin : BaseUnityPlugin
     public const string Id="zxq.cu.grayplanetsdelight";
     internal static ManualLogSource Log;
     internal static ConfigEntry<bool> Protect, Infer, Export, DebugMode;
-    internal static ConfigEntry<bool> CookingGames,LimbVisuals,LimbPenalties;
+    internal static ConfigEntry<bool> CookingGames,LimbVisuals,LimbPenalties,EatingAnimations;
     internal static ConfigEntry<float> LimbMultiplier;
     internal static RuleBook Rules;
     internal static string Folder;
@@ -62,6 +62,7 @@ public sealed class Plugin : BaseUnityPlugin
         ImportLegacySettings();
         L.Init(Config);
         PotBonus.Load(Config);
+        EatingAnimations=Config.Bind("Eating","EnableEatingAnimations",true,"Animate eating and drinking on this screen. / 在本机显示进食和饮用动作。");
         AccidentSettings.Local=AccidentSettings.Load(Config);
         CookingGames=Config.Bind("Crafting","CookingMinigames",true,"Enable cooking minigames, including pot water and fat. Match this setting across players. / 制作肉汤、煎饼、叶片餐、干肉饼、面包、营养棒、汉堡、烤熟的动物肉块、谷物碗、粗制果汁、精制果汁、锅制水与锅制脂肪时进入烹饪小游戏。联机双方应保持一致。");
         LimbVisuals=Config.Bind("CookingLimbSystem","EnableLimbVisuals",true,"Show missing limbs. Prostheses use the regular hand sprite. / 使用原版断肢贴图。已装义肢使用正常手型。");
@@ -99,7 +100,7 @@ public sealed class Plugin : BaseUnityPlugin
             H.PatchAll(typeof(Plugin).Assembly);
             CookingPot.Register();
             if(Chainloader.PluginInfos.ContainsKey("org.bepinex.plugins.qol_unknown")) { Storage.Install(); Cooking.InstallQoL(); PotPlanning.Install(); }
-            if (Together) { Craft.Install(); Online.Install(); CookingWire.Install(); KitchenNetwork.Install(); }
+            if (Together) { Craft.Install(); Online.Install(); CookingWire.Install(); KitchenNetwork.Install(); BiteSync.Install(); }
             Log.LogInfo($"Grayplanet's Delight 2.2.0 ready. Items={Catalog.Items.Count}, liquids={Catalog.Liquids.Count}, Together={Together}, protection={Protect.Value}, minigames={CookingGames.Value}");
             ready=true;
         } catch(Exception e) {

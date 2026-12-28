@@ -11,6 +11,7 @@ Slice ingredients, flip pancakes, knead dough or roast meat over a campfire. You
 - **Limbs and accidents.** Limb condition affects how you handle tools and ingredients. Accidents, injuries and missing limb penalties have separate settings.
 - **Multiplayer and batch crafting.** Supports Together 5.5.8+ and QoL Unknown 1.1.9.
 - **Cooking pot.** Craft or buy a pot to boil groundwater, render fat and improve food quality. When stirring soup or refined juice, having a pot in your inventory or within pickup range lets you vary your speed and stray a little farther from the dashed circle.
+- **Eating and drinking.** Your character raises food or a container to their mouth. If both hands are full, the off-hand item briefly disappears from view. Attacks can interrupt the animation. Inventory slots, consumption and stat changes stay the same.
 
 ## Building from source
 
@@ -95,6 +96,7 @@ Settings are stored in `BepInEx/config/zxq.cu.grayplanetsdelight.cfg`.
 | EnableLimbPenalties | true | Apply missing limb penalties. When disabled, the one-handed bar layout remains |
 | LimbPenaltyMultiplier | 1 | Movement penalty scale, 0–2. Zero disables the penalty |
 | CookingMinigames | true | Disable to skip minigames while retaining food quality |
+| EnableEatingAnimations | true | Under Eating. Show eating and drinking animations locally. Disable to restore the original animations and sound timing |
 | ProtectHighQualityDrinks | false | During automatic filling, separate drinks graded Excellent or higher from drinks with different effects. Manual mixing is unchanged. Transfer liquid from temporary bottles within about 300 seconds. Mixed drinks are graded too |
 | InferLegacyBlueprints | true | For older saves without mod data, treat a zero requirement on a previously difficult recipe as learned. Disable if other mods also clear requirements |
 | ExportRecipes | false | Export Recipes.export.json on world entry to help configure exclusions |
