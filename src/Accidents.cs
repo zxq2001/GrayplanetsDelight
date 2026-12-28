@@ -108,7 +108,7 @@ internal sealed partial class ZzzCookingMinigame
         wallTime+=dt;
         if(!game.handClicking){armed=dipped=false;return;}
         float radius=p.magnitude;
-        if(!dipped && Mathf.Abs(radius-1)<(path.Refined?.18f:.12f))dipped=true;
+        if(!dipped && path.CanDip(radius))dipped=true;
         if(dipped && radius<1.25f)armed=true;
         if(armed && radius>=1.34f && dt>0){
             armed=false;

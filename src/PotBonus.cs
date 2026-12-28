@@ -65,15 +65,25 @@ internal sealed class PotBonus
     }
 }
 
+internal sealed partial class ZzzCookingMinigame
+{
+    float nextPotCheck;
+    void UpdatePot()
+    {
+        if(!PotBonus.Eligible(recipe.result))return;
+        if(accident==Accident.None && Time.unscaledTime<nextPotCheck)return;
+        nextPotCheck=Time.unscaledTime+.4f;
+        bool active=accident==Accident.None && PotBonus.Current?.Nearby(owner)==true;
+        if(Stirring)path.PotAssisted=active;
+        view.ShowPot(active);
+    }
+}
+
 internal sealed partial class KitchenView
 {
     GameObject potBadge;
-    float nextPotCheck;
-    internal void UpdatePot(Body body,bool accident)
+    internal void ShowPot(bool show)
     {
-        if(!accident && Time.unscaledTime<nextPotCheck)return;
-        nextPotCheck=Time.unscaledTime+.4f;
-        bool show=!accident && PotBonus.Current?.Nearby(body)==true;
         if(show && !potBadge){
             var panel=Layer<Image>(root,"PotBonus",228,52,379,419);
             panel.color=new Color(0,0,0,.77f);

@@ -30,13 +30,17 @@ internal readonly struct FryWindow
 internal sealed class StirPath
 {
     const double Ideal=2.5;
-    readonly double Goal,Tolerance,startRange,holdRange,warnRange,perfectRange,falloff;
+    readonly double Goal,startRange,holdRange,warnRange,perfectRange,falloff;
     internal bool Refined {get;}
+    internal bool PotAssisted {get;set;}
+    double Tolerance=>(Refined?.85:.55)+(PotAssisted?.2:0);
+    // At most .39 off the line, just inside the cursor limit (300 / 215).
+    double TrackError(double radius)=>Math.Max(0,Math.Abs(radius-1)-(PotAssisted?.02:0));
+    internal bool CanDip(double radius)=>TrackError(radius)<=startRange;
     internal StirPath(bool refined=false)
     {
         Refined=refined;
         Goal=(refined?4:5)*Math.PI;
-        Tolerance=refined?.85:.55;
         startRange=refined?.18:.12;
         holdRange=refined?.37:.29;
         warnRange=refined?.21:.15;
@@ -57,7 +61,7 @@ internal sealed class StirPath
     public void Step(double x,double y,bool held,double dt)
     {
         if(Done || dt<=0)return;
-        double error=Math.Abs(Math.Sqrt(x*x+y*y)-1);
+        double error=TrackError(Math.Sqrt(x*x+y*y));
         double angle=Math.Atan2(-y,x);
         if(!held || error>(tracking?holdRange:startRange)){
             if(tracking){stall+=.35;tracking=false;}

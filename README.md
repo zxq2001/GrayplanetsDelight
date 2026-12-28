@@ -10,7 +10,7 @@ Slice ingredients, flip pancakes, knead dough or roast meat over a campfire. You
 - **Food and drink quality.** Quality depends on your character's Intelligence, whether you've read the blueprint, and your minigame score.
 - **Limbs and accidents.** Limb condition affects how you handle tools and ingredients. Accidents, injuries and missing limb penalties have separate settings.
 - **Multiplayer and batch crafting.** Supports Together 5.5.8+ and QoL Unknown 1.1.9.
-- **Cooking pot.** Craft or buy a pot to boil groundwater, render fat and improve food quality.
+- **Cooking pot.** Craft or buy a pot to boil groundwater, render fat and improve food quality. When stirring soup or refined juice, having a pot in your inventory or within pickup range lets you vary your speed and stray a little farther from the dashed circle.
 
 ## Building from source
 
