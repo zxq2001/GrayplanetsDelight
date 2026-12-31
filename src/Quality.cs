@@ -11,8 +11,10 @@ internal sealed class Payload
     public int version=3;
     public string id;
     public Batch solid;
+    [Newtonsoft.Json.JsonProperty(NullValueHandling=Newtonsoft.Json.NullValueHandling.Ignore)]
+    public Reservoir tank;
     public Dictionary<string,Batch> drinks;
-    public Payload Clone()=>new Payload{id=id,solid=solid,drinks=drinks==null?null:new Dictionary<string,Batch>(drinks)};
+    public Payload Clone()=>new Payload{id=id,solid=solid,tank=tank?.Copy(),drinks=drinks==null?null:new Dictionary<string,Batch>(drinks)};
     static bool Allowed(Dictionary<string,int> catalog,string key,Batch b)
     {
         // Inheritance may add any group outside the random pool. Decay is checked separately.
@@ -26,6 +28,7 @@ internal sealed class Payload
             version=3;
         }
         if(version!=3 || id!=item.id)return false;
+        if(tank!=null)return id==Desserts.Machine && solid==null && drinks==null && tank.Valid(strict);
         if(solid!=null)return drinks==null && !item.GetComponent<WaterContainerItem>() &&
             (!strict || (Allowed(Catalog.Items,id,solid) && (solid.v[2]==0 || item.Stats.rotSpeed>0))) &&
             Plugin.Rules.Valid(solid,false,strict);
@@ -42,13 +45,16 @@ internal static class Quality
     internal static Payload Get(Item i)=>i!=null && Map.TryGetValue(i,out var x)?x:null;
     internal static Batch Liquid(Item item,string id)
     {
-        var d=Get(item)?.drinks;
+        var p=Get(item);
+        if(p?.tank!=null)return p.tank.QualityOf(id);
+        var d=p?.drinks;
         return d!=null && id!=null && d.TryGetValue(id,out var b)?b:null;
     }
     internal static void Set(Item item,Payload p)
     {
         if(p==null) Map.Remove(item);
         else Map[item]=p;
+        if(item && item.id==Desserts.Machine)FreezerPort.Mirror(item,p?.tank);
         Online.Changed(item);
     }
     internal static void SetSolid(Item i,Batch batch)
@@ -113,15 +119,17 @@ internal static class LiquidFlow
 {
     internal sealed class Pour
     {
-        internal WaterContainerItem Target;
+        internal WaterContainerItem Target,From;
         internal Dictionary<string,Batch> Values;
     }
     internal static Pour Source;
     [HarmonyPatch(typeof(Body),"CombineLiquids"),HarmonyPrefix,HarmonyPriority(Priority.First)]
-    static void Start(WaterContainerItem __0,WaterContainerItem __1,out Pour __state)
+    static bool Start(Body __instance,WaterContainerItem __0,WaterContainerItem __1,ref float __2,out Pour __state)
     {
         __state=Source;
+        if(!__0 || !__1 || __0==__1)return false;
         Source=new Pour{Target=__0,Values=Quality.Get(__1.GetComponent<Item>())?.drinks};
+        return FreezerPort.PrepareTransfer(__instance,__0,__1,Source);
     }
     [HarmonyPatch(typeof(Body),"CombineLiquids"),HarmonyFinalizer]
     static void End(Pour __state)=>Source=__state;
@@ -138,6 +146,7 @@ internal static class LiquidFlow
         if(Source!=null && (Source.Target==null || Source.Target==__instance)){
             Source.Values?.TryGetValue(__0,out incoming);
         }else incoming=Craft.Incoming(__0);
+        if(item.id==Desserts.Machine){FreezerPort.Added(item,__0,__result,incoming);return;}
         if(incoming==null && old==null)return;
         double before=Math.Max(0,__instance.AmountOf(__0)-__result);
         Quality.SetLiquid(item,__0,Batch.Mix(old,before,incoming,__result,__0));
@@ -150,6 +159,7 @@ internal static class LiquidFlow
     {
         if(Quality.Map.Count==0 || Online.Client)return;
         var item=w.GetComponent<Item>();
+        if(Freezer.Get(item) is Reservoir t){t.Drained(w);Freezer.Save(item,t);return;}
         var d=Quality.Get(item)?.drinks;
         if(d==null)return;
         foreach(var id in d.Keys)if(w.stack==null || !(w.AmountOf(id)>0))Quality.SetLiquid(item,id,null);

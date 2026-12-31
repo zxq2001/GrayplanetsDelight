@@ -1,5 +1,99 @@
 # Changelog · 更新日志
 
+## [2.3.0](https://github.com/zxq2001/GrayplanetsDelight/releases/tag/v2.3.0) · 2027-01-01
+
+[简体中文](#甜筒和冰沙) · [English](#cones-and-slush) · [v2.2.0 → v2.3.0](https://github.com/zxq2001/GrayplanetsDelight/compare/v2.2.0...v2.3.0)
+
+### 甜筒和冰沙
+
+**现在可以自己做冰激凌了。** 把牛奶装进冰激淋机，启动后等待片刻。待绿灯常亮，用煎饼卷个甜筒，或者拿起扳手，敲一碗冰沙。
+
+#### 第一批冰激凌
+
+- 在「工具」分类用冰敷包改装冰激淋机（智力 11），也可以找商人购买，或在空投仓和物资箱里碰碰运气。
+- 装上小型或中型电池，用原版液体轮盘倒入牛奶或巧克力牛奶，使用机器即可启动。**每 500 mL 奶消耗 8 点电，30 秒制成 300 mL 对应口味的冰激凌**，保留牛奶的品质。
+- 机器能装 1,000 mL。两种奶可以一起加工，其他液体保持原样。倒出时所有成分按比例一起转移。
+- 红绿交替闪烁表示正在制冷，绿灯表示待机，红灯表示暂停，两灯都灭表示没电。使用机器可暂停或继续，断电后换上电池也能接着做。制冷时，机内液体不能倒出或用于配方。
+- 状态条长度表示装量，颜色表示电量。想取消本批制冷，按住「展开说明」再使用机器。原料会保留，但是已用的电量不会退回。
+
+#### 四款甜品，两个小游戏
+
+每份都需要一台空闲的冰激淋机和 **100 mL 对应口味的冰激凌**。
+
+| 甜品 | 还需要 | 智力 | 耗电 | 满份重量 |
+| --- | --- | ---: | ---: | ---: |
+| 甜筒、巧克力甜筒 | 1/4 张煎饼 | 5 | 2 点 | 0.2u |
+| 冰沙碗、巧克力冰沙碗 | 200 mL 过滤水和可捶打工具 | 2 | 4 点 | 0.5u |
+
+- **挤甜筒**。按住攻击键出料，左右移动筒身，让每一层比上一层稍窄。最后松手下拉，收出尖顶。堆叠占总分的一半。接得太少，成品可能只剩一口，甚至整支报废。读过对应口味的蓝图后会出现引导圈。
+- **做冰沙**。点按敲裂冰板，顺着裂纹继续敲，或长按拖动碾碎。两种手法可以交替使用。别在同一处反复碾，碎冰会融化。冰碴够细时停手，就能装碗。
+- 两种口味都能降温。巧克力味能多恢复一些心情，也更容易让你生病。
+
+#### 进食动作和断肢操作
+
+- 角色会把食物和容器举到嘴边，连续吃喝时动作会衔接。攻击、投掷等动作可以打断动画。联机时也能看到队友吃喝。想用原版动作，可关闭 `[Eating] EnableEatingAnimations`。
+- 甜筒咬一口会剩下半支，冰沙碗会随每一口变浅。
+- 缺主手时可用副手握筒、托碗，扳手则绑在主手残端。只缺副手不影响做甜筒，但敲冰和碾冰时盘子会滑动。双手都缺失时仍能夹住筒身，换向放慢些更稳。装好义肢的手可以正常操作。
+
+#### 配方与平衡调整
+
+- **词条升阶概率从 100% 降至 1/3。** 每对同名、同级词条独立判定，失败时保留原等级。例如，两条扎实Ⅱ有 1/3 的机会合成扎实Ⅲ，否则仍为扎实Ⅱ。连续升阶要逐级判定，正负词条都适用。已有食物的词条不会重抽。
+- **煎饼可用不同甜饮凑糖浆。** 原先的 100 mL 树汁改为 100 点糖浆，可以跨瓶混用。和面用的液体另算，两种冰激凌都不提供糖浆。
+- 随身带锅或附近有能拾取的锅时，搅拌肉汤、精制果汁的速度和轨迹判定更宽松。小游戏里亮起锅具图标时，加成就生效了。
+
+| 每 100 mL 提供的糖浆 | 液体 |
+| ---: | --- |
+| 100 点 | 树汁 |
+| 50 点 | 巧克力牛奶、精制果汁 |
+| 40 点 | 汽水、柠檬水、冰茶、粗制果汁、能量饮料 |
+| 25 点 | 苹果汁、橙汁 |
+| 20 点 | 运动饮料 |
+
+### Cones and slush
+
+**You can now make your own ice cream.** Pour milk into the ice cream maker, switch it on and give it a moment. Once the green light stays on, roll up a piece of pancake for a cone or grab a wrench and crush some ice for a bowl of slush.
+
+#### Your first batch
+
+- Turn an ice pack into an ice cream maker under Tools at INT 11. You can also buy one from a trader or find one in a drop capsule or supply crate.
+- Fit a small or medium battery, pour in milk or chocolate milk with the usual transfer dial, then use the maker to start. **Every 500 mL of milk takes 30 seconds and 8 charge to make 300 mL of matching ice cream.** The ice cream keeps the milk’s quality.
+- The tank holds 1,000 mL. You can freeze both kinds of milk together. Other liquids stay unchanged. Pouring out of the tank transfers all contents in proportion.
+- Alternating red and green lights mean the maker is running. Steady green means idle, steady red means paused, and both lights go out when the maker has no power. Use it again to pause or resume, even after changing batteries. You can’t pour from a running maker or use its contents in recipes.
+- Bar length shows how full the tank is. Color shows battery charge. To cancel, hold the expand-description key while using the maker. You keep the ingredients, but the charge you’ve used won’t be refunded.
+
+#### Four desserts, two minigames
+
+Each serving needs an idle maker and **100 mL of the matching ice cream**.
+
+| Dessert | Additional ingredients and tools | INT | Charge | Full weight |
+| --- | --- | ---: | ---: | ---: |
+| Ice cream cone or chocolate ice cream cone | ¼ pancake | 5 | 2 | 0.2u |
+| Bowl of slush or bowl of chocolate slush | 200 mL filtered water and a tool with Hammering | 2 | 4 | 0.5u |
+
+- **Pipe a cone.** Hold the attack key to dispense ice cream. Move the cone from side to side, making each layer a little narrower. Release and pull down to finish the tip. Stacking accounts for half the score. Catch too little and you may get just one bite or lose the whole cone. Reading the blueprint for that flavor unlocks a guide ring.
+- **Make slush.** Tap to crack the slab. Follow the cracks with more taps or hold and drag to grind the pieces down. Switch between the two as you like. Grinding the same spot too much melts the ice. Once the pieces are fine enough, stop to serve.
+- Both flavors cool you down. Chocolate lifts your mood a little more but is also more likely to make you sick.
+
+#### Eating animations and missing hands
+
+- Your character lifts food and containers to their mouth. Consecutive bites flow together, and attacking or throwing can interrupt the animation. You can also see teammates eat and drink. To restore the original animations, turn off `EnableEatingAnimations` under `[Eating]`.
+- One bite leaves half a cone. The level of slush in the bowl drops with each sip.
+- If you’re missing your main hand, the other hand holds the cone or bowl and the wrench straps to the stump. Losing only your off hand leaves cones unaffected, but the tray can slide when you strike or grind the ice. If both hands are missing, you can still brace the cone. Reverse direction slowly to keep it steady. Working prostheses count as hands.
+
+#### Recipes and balance
+
+- **Matching traits now have a 1 in 3 chance to advance a tier, down from 100%.** Each pair rolls separately. Two copies of Filling II can become Filling III, or stay at Filling II. Further upgrades require fresh rolls. This applies to both positive and negative traits. Existing food keeps its traits.
+- **Pancakes now require 100 Syrup points** in place of 100 mL of sap. You can mix sweet drinks across bottles. Liquid for the batter is counted separately. Neither flavor of ice cream provides Syrup.
+- Carrying a cooking pot or keeping one within pickup range makes the speed and path checks more forgiving when stirring soup or refined juice. Look for the pot icon during the minigame.
+
+| Syrup per 100 mL | Liquid |
+| ---: | --- |
+| 100 | Sap |
+| 50 | Chocolate milk, refined juice |
+| 40 | Soda, lemonade, iced tea, crude juice, energy drink |
+| 25 | Apple juice, orange juice |
+| 20 | Sports drink |
+
 ## [2.2.0](https://github.com/zxq2001/GrayplanetsDelight/releases/tag/v2.2.0) · 2026-12-26
 
 [English](#english) · [简体中文](#简体中文) · [Balance tables / 数值表](#balance) · [v2.1.0 → v2.2.0](https://github.com/zxq2001/GrayplanetsDelight/compare/v2.1.0...v2.2.0)

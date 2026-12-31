@@ -148,7 +148,7 @@ internal sealed partial class BitePose : MonoBehaviour
     void FitFood()
     {
         pot=meal.Id==CookingPot.Id;
-        bowl=meal.Id is "soup" or "bowlofcereal";
+        bowl=meal.Id is "soup" or "bowlofcereal" || Desserts.IsBowl(meal.Id);
         Vector2 ext=meal.BeforeSprite.bounds.extents;
         if(meal.Drink){
             // The pivot for a sip is the bottle neck or the nearer edge of a rim.

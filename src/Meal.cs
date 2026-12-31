@@ -55,8 +55,8 @@ internal sealed class Meal
         water=container;
         before=water.CurrentTotal;
         Drink=true;
-        Mask=water.fillSprite;
-        if(Mask){
+        Mask=Desserts.IsBowl(Id)&&DessertIcons.Pure(water)?null:water.fillSprite;
+        if(Mask || Desserts.IsBowl(Id)){
             LiquidColor=water.AverageColor();
             FromFill=Mathf.Clamp01(before/Mathf.Max(1,water.Capacity));
         }

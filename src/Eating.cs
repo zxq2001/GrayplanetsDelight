@@ -66,8 +66,9 @@ internal static class Eating
             if(blueprint>=0 && item && item.condition<before)Craft.Learn(blueprint);
             if(bite!=null && bite.took && !bite.rejected && (!item || item.condition<before))
             {
-                var delta=Plugin.Rules.Dose(bite.effects,Plugin.Rules.Serving);
-                bite.AddMissing(delta,1);
+                double fraction=Desserts.IsCone(data.id)?Math.Min(1,before*2):1;
+                var delta=Plugin.Rules.Dose(bite.effects,Plugin.Rules.Serving*fraction);
+                bite.AddMissing(delta,fraction);
                 Apply(body,delta);
             }
             Meal.Finish(body,item);

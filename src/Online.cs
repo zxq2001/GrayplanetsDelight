@@ -48,7 +48,11 @@ internal static class Online
         if(!item)return true;
         var si=NetObjectRegistry.GetSyncInfo(item);
         if(si==null || si.IsDestroyed)return false;
-        rows.Add(new JArray(si.Id,si.Version,item.id,Storage.Capture(item)??JValue.CreateNull()));
+        var row=new JArray(si.Id,si.Version,item.id,Storage.Capture(item)??JValue.CreateNull());
+        if(item.id==Desserts.Machine && item.battery){
+            row.Add(item.battery.batteryType);row.Add(Freezer.Power(item));
+        }
+        rows.Add(row);
         return true;
     }
     static void Receive(JToken message)
@@ -64,7 +68,7 @@ internal static class Online
             replicated.Clear();
         }
         foreach(var token in rows)
-            if(token is JArray row && row.Count==4) pending[row[0].Value<ushort>()]=row;
+            if(token is JArray row && row.Count is 4 or 6) pending[row[0].Value<ushort>()]=row;
         Resolve();
     }
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -74,13 +78,19 @@ internal static class Online
         var done=new List<ushort>();
         foreach(var pair in pending){
             var r=pair.Value;
-            if(!NetObjectRegistry.TryGetSyncInfo(new knetid(pair.Key),out var si) || si==null ||
+            // The id index can be missing after a reconnect even while the item is live.
+            if(!NetObjectRegistry.TryGetSyncInfoLive(new knetid(pair.Key),out var si) || si==null ||
                 si.IsDestroyed || si.Version!=r[1].Value<byte>() || !si.item || si.item.id!=(string)r[2])continue;
             var item=si.item;
             if(r[3].Type==JTokenType.Null){Quality.Map.Remove(item);replicated.Remove(item);}
             else{
                 var p=r[3].ToObject<Payload>();
-                if(p!=null && p.Valid(item,false)){Quality.Map[item]=p;replicated.Add(item);}
+                if(p!=null && p.Valid(item,false)){
+                    if(p.tank!=null && r.Count==6){p.tank.cell=(string)r[4];p.tank.exactCharge=(float)r[5];}
+                    if(p.tank!=null && FreezerPort.Busy(item)!=p.tank.running)Freezer.RecipesChanged();
+                    Quality.Map[item]=p;replicated.Add(item);
+                    if(p.tank!=null)FreezerPort.Mirror(item,p.tank);
+                }
             }
             done.Add(pair.Key);
         }
@@ -114,6 +124,7 @@ internal static class Online
                 Resolve();
                 var body=PlayerCamera.main?PlayerCamera.main.body:null;
                 KitchenNetwork.Poll(body,now);
+                DessertNet.Poll(body,now);
                 if(!body)return;
                 if(body!=localBody){localBody=body;refresh=0;latest=0;}
                 if(now>=refresh)refresh=now+(Bridge.SendToServer(Channel) && latest!=0?25:4);

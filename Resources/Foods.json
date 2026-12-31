@@ -1,5 +1,7 @@
 {
   "items": {
+    "gpd_cone": {"effects": ["hunger", "hydration", "decay", "nutrition"]},
+    "gpd_cocoacone": {"effects": ["hunger", "hydration", "decay", "nutrition"]},
     "bread": {"effects": ["hunger", "decay", "hydration", "nutrition"]},
     "cake": {"effects": ["hunger", "decay", "nutrition"]},
     "geofruit": {"effects": ["hunger", "decay", "hydration", "nutrition"]},
@@ -38,6 +40,9 @@
     "mushpear": {"effects": ["hunger", "decay", "hydration"]}
   },
   "liquids": {
+    "gpd_cocoaice": {"effects": ["hydration", "hunger", "nutrition"], "hunger100": 6, "water100": 6},
+    "gpd_snow": {"effects": ["hydration", "hunger", "nutrition"], "hunger100": 2, "water100": 9},
+    "gpd_cocoasnow": {"effects": ["hydration", "hunger", "nutrition"], "hunger100": 2, "water100": 9},
     "water": {"effects": ["hydration"], "hunger100": 0, "water100": 9},
     "carbonatedwater": {"effects": ["hydration"], "hunger100": 0, "water100": 9},
     "ketchup": {"effects": ["hydration", "hunger", "nutrition"], "hunger100": 8, "water100": 6},

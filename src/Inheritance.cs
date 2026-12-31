@@ -10,15 +10,17 @@ internal sealed partial class RuleBook
     internal static double FourthChance(int score)=>Math.Clamp(score-94,0,6)*.005;
     internal int Rank(Batch b)=>b.score>=FinestMinimum && b.t.Contains(4)?7:Grade(b.score);
 
-    // Equal tiers carry like binary digits. The highest remaining bit wins.
-    // Compute carries without a level cap until both directions are resolved.
-    static int Highest(int[] counts)
+    // Each equal-tier pair gets one independent attempt. Failures stay at
+    // their tier and cannot pair again. Only successes enter the next tier.
+    int Highest(int[] counts)
     {
         int carry=0,highest=0;
         for(int level=1;level<counts.Length || carry>0;level++){
-            if(level<counts.Length)carry+=counts[level];
-            if((carry&1)!=0)highest=level;
-            carry/=2;
+            int count=carry+(level<counts.Length?counts[level]:0);
+            if(count>0)highest=level;
+            carry=0;
+            for(int pairs=count/2;pairs>0;pairs--)
+                if(random.Next(3)==0)carry++;
         }
         return highest;
     }

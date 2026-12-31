@@ -84,7 +84,7 @@ internal sealed partial class KitchenView
         label.outlineWidth=.18f;
         return label;
     }
-    internal KitchenView(MinigameBase g,CookingHands hands,bool fry,WrapPath wrap=null,PemmicanPath dry=null,DoughPath dough=null,JuicePath juice=null,bool refined=false,BarPath nutrient=null,CerealPath cereal=null,BurgerPath burger=null,RoastPath roast=null,SimmerPath simmer=null)
+    internal KitchenView(MinigameBase g,CookingHands hands,bool fry,WrapPath wrap=null,PemmicanPath dry=null,DoughPath dough=null,JuicePath juice=null,bool refined=false,BarPath nutrient=null,CerealPath cereal=null,BurgerPath burger=null,RoastPath roast=null,SimmerPath simmer=null,SoftServe cone=null,CrushedIce ice=null,bool dark=false)
     {
         host=g;
         this.hands=hands;
@@ -99,6 +99,22 @@ internal sealed partial class KitchenView
         root.sizeDelta=Vector2.one*1048;
         root.SetAsFirstSibling();
         try{
+            if(cone!=null||ice!=null){
+                string variant=dark?"C":"";
+                if(cone!=null){
+                    MakeSwirl(variant);
+                    if(hands.Stump)support=Layer<DessertGrip>(root,"SupportingPaw",0,0);
+                }else MakeTray(ice,variant);
+                paw=Layer<DessertGrip>(root,"NativeHand",0,0);
+                if(cone!=null){
+                    if(cone.Guided){
+                        marks=Layer<IceGraphic>(root,"Cone guide",1048,1048);
+                        marks.Cream=cone;
+                    }
+                    MakeCreamGauge();
+                }
+                native.enabled=false;return;
+            }
             if(simmer!=null){
                 PrepareSimmer(simmer);
                 if(simmer.Fat){

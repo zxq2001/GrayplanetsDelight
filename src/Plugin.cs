@@ -14,7 +14,7 @@ using UnityEngine;
 
 namespace GrayplanetsDelight;
 
-[BepInPlugin(Id, "灰星乐事 · Grayplanet's Delight", "2.2.0")]
+[BepInPlugin(Id, "灰星乐事 · Grayplanet's Delight", PluginVersion)]
 [BepInIncompatibility("zxq.cu.foodquality")]
 [BepInDependency("net.cucorelib")]
 [BepInDependency("CasualtiesMP", BepInDependency.DependencyFlags.SoftDependency)]
@@ -22,6 +22,7 @@ namespace GrayplanetsDelight;
 public sealed class Plugin : BaseUnityPlugin
 {
     public const string Id="zxq.cu.grayplanetsdelight";
+    internal const string PluginVersion="2.3.0";
     internal static ManualLogSource Log;
     internal static ConfigEntry<bool> Protect, Infer, Export, DebugMode;
     internal static ConfigEntry<bool> CookingGames,LimbVisuals,LimbPenalties,EatingAnimations;
@@ -64,7 +65,7 @@ public sealed class Plugin : BaseUnityPlugin
         PotBonus.Load(Config);
         EatingAnimations=Config.Bind("Eating","EnableEatingAnimations",true,"Animate eating and drinking on this screen. / 在本机显示进食和饮用动作。");
         AccidentSettings.Local=AccidentSettings.Load(Config);
-        CookingGames=Config.Bind("Crafting","CookingMinigames",true,"Enable cooking minigames, including pot water and fat. Match this setting across players. / 制作肉汤、煎饼、叶片餐、干肉饼、面包、营养棒、汉堡、烤熟的动物肉块、谷物碗、粗制果汁、精制果汁、锅制水与锅制脂肪时进入烹饪小游戏。联机双方应保持一致。");
+        CookingGames=Config.Bind("Crafting","CookingMinigames",true,"Enable cooking minigames, including pot recipes, cones and shaved ice. Match this setting across players. / 制作肉汤、煎饼、叶片餐、干肉饼、面包、营养棒、汉堡、烤熟的动物肉块、谷物碗、粗制果汁、精制果汁、锅制水、锅制脂肪、甜筒与冰沙时进入烹饪小游戏。联机双方应保持一致。");
         LimbVisuals=Config.Bind("CookingLimbSystem","EnableLimbVisuals",true,"Show missing limbs. Prostheses use the regular hand sprite. / 使用原版断肢贴图。已装义肢使用正常手型。");
         LimbPenalties=Config.Bind("CookingLimbSystem","EnableLimbPenalties",true,"Adjust controls for missing hands. / 根据缺失的手调整烹饪操作手感。");
         LimbMultiplier=Config.Bind("CookingLimbSystem","LimbPenaltyMultiplier",1f,
@@ -99,9 +100,10 @@ public sealed class Plugin : BaseUnityPlugin
         try {
             H.PatchAll(typeof(Plugin).Assembly);
             CookingPot.Register();
-            if(Chainloader.PluginInfos.ContainsKey("org.bepinex.plugins.qol_unknown")) { Storage.Install(); Cooking.InstallQoL(); PotPlanning.Install(); }
-            if (Together) { Craft.Install(); Online.Install(); CookingWire.Install(); KitchenNetwork.Install(); BiteSync.Install(); }
-            Log.LogInfo($"Grayplanet's Delight 2.2.0 ready. Items={Catalog.Items.Count}, liquids={Catalog.Liquids.Count}, Together={Together}, protection={Protect.Value}, minigames={CookingGames.Value}");
+            Desserts.Register();
+            if(Chainloader.PluginInfos.ContainsKey("org.bepinex.plugins.qol_unknown")) { Storage.Install(); Cooking.InstallQoL(); PotPlanning.Install(); DessertOrder.QoL(); }
+            if (Together) { Craft.Install(); Online.Install(); CookingWire.Install(); KitchenNetwork.Install(); DessertNet.Install(); BiteSync.Install(); }
+            Log.LogInfo($"Grayplanet's Delight {PluginVersion} ready. Items={Catalog.Items.Count}, liquids={Catalog.Liquids.Count}, Together={Together}, protection={Protect.Value}, minigames={CookingGames.Value}");
             ready=true;
         } catch(Exception e) {
             Log.LogError("Grayplanet's Delight failed to install. Removing its patches. "+e);
@@ -111,6 +113,7 @@ public sealed class Plugin : BaseUnityPlugin
     bool ready;
     void LateUpdate()
     {
+        if(ready){Desserts.Cool(UnityEngine.Time.deltaTime);Freezer.Tick(UnityEngine.Time.deltaTime);}
         if(ready && Together){Online.Tick();Cooking.PollWaiting();}
     }
     internal static HarmonyMethod Hook(Type t,string name,int priority=Priority.Normal) =>
@@ -146,6 +149,15 @@ internal static class Catalog
     internal static void Load(JObject foods,JObject balance)
     {
         Items.Clear();Liquids.Clear();Base.Clear();Sip.Clear();Deny.Clear();
+        // Seed only the new entries for existing installations. Explicit opt-outs below win.
+        using(var input=typeof(Plugin).Assembly.GetManifestResourceStream("Foods.json"))
+        using(var reader=new StreamReader(input)){
+            var defaults=JObject.Parse(reader.ReadToEnd());
+            foreach(var key in new[]{"items","liquids"})
+                foreach(var prop in ((JObject)defaults[key]).Properties().ToList())
+                    if(!Desserts.Product(prop.Name) && prop.Name is not (Desserts.Cocoa or Desserts.Snow or Desserts.DarkSnow))prop.Remove();
+            Merge(new JObject{["items"]=defaults["items"],["liquids"]=defaults["liquids"]});
+        }
         Merge(foods);
         if(balance["liquidOverrides"] is JObject overrides)
             foreach(var prop in overrides.Properties()) if(Liquids.ContainsKey(prop.Name)) Liquids[prop.Name]=Mask(prop.Value["groups"]) & ~4;

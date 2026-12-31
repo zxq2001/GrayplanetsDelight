@@ -36,6 +36,11 @@ internal static class PotPlanning
         liquidId=AccessTools.Field(liquid,"Id");
         unavailable=AccessTools.Method(inv,"IsUnavailable");
         fromLiquid=AccessTools.Method(it,"FromLiquidResult");
+        // QoL predicts craftability and batch limits from copies, bypassing
+        // RecipeItem.GetMatchingItem. Hide the liquids on that copy only.
+        var snapshot=AccessTools.Method(it,"FromItem",new[]{typeof(Item)});
+        if(snapshot!=null && liquids!=null)
+            Plugin.H.Patch(snapshot,postfix:Plugin.Hook(typeof(PotPlanning),nameof(ReserveFreezer)));
         var find=AccessTools.Method(inv,"Find",new[]{typeof(RecipeItem)});
         var plan=AccessTools.Method(planner,"TryPlanOne");
         var key=AccessTools.Method(planner,"AutoCraftKey");
@@ -50,6 +55,11 @@ internal static class PotPlanning
         Plugin.H.Patch(key,prefix:Patch(nameof(NoAutoPot)));
         Plugin.H.Patch(find,prefix:Patch(nameof(Choose)));
         Plugin.H.Patch(produce,prefix:Patch(nameof(Produce)));
+    }
+
+    static void ReserveFreezer(Item __0,object __result)
+    {
+        if(FreezerPort.Busy(__0) && __result!=null && liquids.GetValue(__result) is IList copy)copy.Clear();
     }
 
     static void Begin(Recipe __0,out Step __state)

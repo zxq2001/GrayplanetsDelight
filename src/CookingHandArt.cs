@@ -20,9 +20,8 @@ internal sealed partial class KitchenView
         return sprites[host.handClicking?2:0];
     }
 
-    // Blade and wrench include a painted hand. On a missing hand, sample only the
-    // metal head from the game's texture, keeping the original pivot and hit point.
-    // No readback, duplicate textures or game assets in the plugin package.
+    // Use the metal in the live tool pose, without the fingers painted into it.
+    // The striking end keeps the same pivot as the unmodified hand.
     void HandTool(bool blade)
     {
         if(!hands.Stump){
@@ -42,18 +41,34 @@ internal sealed partial class KitchenView
         var end=Layer<Image>(mount,"ArmEnd",256,630,x-128,315-y-38);
         end.sprite=host.handSprites[10];
         end.rectTransform.pivot=StumpPivot;
-        var head=Layer<RawImage>(mount,"ToolHead",256,y,0,315-y*.5f);
-        head.texture=host.handSprites[blade?13:8].texture;
-        head.uvRect=new Rect(0,1-y/630,1,y/630);
+        var texture=host.handSprites[blade?13:8].texture;
+        var edges=blade?null:DessertGrip.HandleShape(texture);
+        if(edges!=null){
+            var inlay=Layer<WrenchInlay>(mount,"Occluded metal",256,630);
+            inlay.Pixels=edges.Missing;
+            var wrench=Layer<MountedWrench>(mount,"ToolHead",256,630);
+            wrench.Edges=edges.Rows;
+            wrench.texture=texture;
+        }else{
+            var head=Layer<RawImage>(mount,"ToolHead",256,y,0,315-y*.5f);
+            head.texture=texture;
+            head.uvRect=new Rect(0,1-y/630,1,y/630);
+        }
         void Strip(float dx,float dy,float w,float h,float gray,float tilt){
             var band=Layer<Image>(mount,"Binding",w,h,x-128+dx,315-y-dy);
             band.color=new Color(gray,gray,gray);
             band.rectTransform.localRotation=Quaternion.Euler(0,0,tilt);
         }
-        Strip(0,33,30,76,.8f,0);
-        Strip(0,33,24,76,.2f,0);
-        Strip(2,36,66,9,.71f,9);
-        Strip(4,49,69,10,.52f,-6);
-        Strip(7,62,72,8,.76f,8);
+        if(!blade){
+            // Keep the tool attached if another mod changes the hand atlas.
+            if(edges==null)Strip(0,39,32,82,.34f,0);
+            Layer<WrenchDressing>(mount,"Binding",256,630);
+        }else{
+            Strip(0,33,30,76,.8f,0);
+            Strip(0,33,24,76,.2f,0);
+            Strip(2,36,66,9,.71f,9);
+            Strip(4,49,69,10,.52f,-6);
+            Strip(7,62,72,8,.76f,8);
+        }
     }
 }

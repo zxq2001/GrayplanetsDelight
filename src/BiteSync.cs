@@ -82,15 +82,17 @@ internal static class BiteSync
             var id=(string)row[2];
             if(string.IsNullOrEmpty(id) || id.Length>96 || !Item.GlobalItems.ContainsKey(id))return;
             Item source=null;
-            if(NetObjectRegistry.TryGetSyncInfo(new knetid((ushort)row[3]),out var si) && si!=null &&
+            if(NetObjectRegistry.TryGetSyncInfoLive(new knetid((ushort)row[3]),out var si) && si!=null &&
                !si.IsDestroyed && si.Version==(byte)row[4] && si.item && si.item.id==id)source=si.item;
-            var prefab=id==CookingPot.Id?null:Resources.Load<GameObject>(id);
+            var prefab=id==CookingPot.Id||Desserts.Product(id)?null:Resources.Load<GameObject>(id);
             var art=source?source.GetComponent<SpriteRenderer>():prefab?prefab.GetComponent<SpriteRenderer>():null;
-            var initial=art?art.sprite:id==CookingPot.Id?CookingPot.Icon:null;
+            var initial=art?art.sprite:id==CookingPot.Id?CookingPot.Icon:DessertIcons.Find(id);
             if(!initial)return;
             Sprite Resolve(string name){
                 if(string.IsNullOrEmpty(name))return null;
                 if(initial.name==name)return initial;
+                if(Desserts.IsCone(id) && (name==id || name==id+"_half"))return DessertIcons.Find(name);
+                if(Desserts.IsBowl(id) && (name==id||DessertIcons.ServingName(name)))return DessertIcons.Find(name);
                 if(name is "bananabitten" or "geofruitBitten" or "frigiantfruitbitten" or "geigefruitbit")
                     return Resources.Load<Sprite>(name);
                 return prefab?prefab.GetComponent<SpriteRenderer>().sprite:initial;
@@ -100,7 +102,9 @@ internal static class BiteSync
                 Owner=nb.body,Source=source,Id=id,BeforeSprite=Resolve((string)row[5]),AfterSprite=Resolve((string)row[6]),
                 Material=art?art.sharedMaterial:WorldGeneration.world.defaultMat,Layer=art?art.gameObject.layer:nb.body.gameObject.layer,
                 RestAngle=Item.GetItem(id).slotRotation,Tint=art?art.color:Color.white,Drink=(bool)row[7],
-                Mask=vessel?vessel.fillSprite:null,FromFill=Mathf.Clamp01((float)row[8]),ToFill=Mathf.Clamp01((float)row[9]),
+                Mask=Desserts.IsBowl(id)&&DessertIcons.ServingName((string)row[5])?null:
+                    vessel?vessel.fillSprite:Desserts.IsBowl(id)?DessertIcons.Find("gpd_bowlfill"):null,
+                FromFill=Mathf.Clamp01((float)row[8]),ToFill=Mathf.Clamp01((float)row[9]),
                 LiquidColor=new Color32((byte)row[10],(byte)row[11],(byte)row[12],(byte)row[13])
             };
             string sound=(string)row[14];

@@ -28,8 +28,12 @@ public sealed class CraftIngredients
     public void AddLiquid(Item container,string id,double ml)
     {
         if(!container || string.IsNullOrEmpty(id) || !(ml>0) || double.IsInfinity(ml))return;
+        AddPortion(id,Quality.Liquid(container,id),ml);
+    }
+    internal void AddPortion(string id,Batch quality,double ml)
+    {
         liquids.TryGetValue(id,out var old);
-        liquids[id]=(Batch.Mix(old.value,old.ml,Quality.Liquid(container,id),ml,id),old.ml+ml);
+        liquids[id]=(Batch.Mix(old.value,old.ml,quality,ml,id),old.ml+ml);
     }
 
     internal IEnumerable<Batch> Contributions()

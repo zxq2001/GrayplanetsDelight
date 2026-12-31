@@ -16,6 +16,10 @@ internal static class Cooking
         internal readonly int Score;
         internal readonly Accident Kind;
         internal readonly long GameId;
+        internal DessertOrder Order;
+        internal int Portions=2; // half-portion units
+        internal int Completed;
+        internal System.Collections.Generic.List<string> Reductions;
         internal int SpawnAttempts;
         internal bool Notified;
         internal bool Spilled=>KitchenInjury.Spill(Kind);
@@ -31,7 +35,7 @@ internal static class Cooking
     static Body waitingBody;
     static float deadline;
     static int waitingAmount;
-    static int Amount=>amountField?.GetValue(null) is int n?n:1;
+    internal static int Amount=>amountField?.GetValue(null) is int n?n:1;
     internal static void PollWaiting()
     {
         var cam=waiting;
@@ -56,11 +60,13 @@ internal static class Cooking
         if(!Plugin.CookingGames.Value || a==null || r.isRepair)return false;
         if(a.isLiquid && (a.id=="water" || a.id=="fat"))
             return CookingPot.IsBatch(r) && Catalog.Liquids.ContainsKey(a.id) && !Catalog.Blocked(Catalog.Describe(r));
+        if(Desserts.Product(a.id))return Desserts.IsRecipe(r) && (Desserts.IsBowl(a.id)?Catalog.Liquids.ContainsKey(Desserts.Slush(a.id)):Catalog.Items.ContainsKey(a.id))
+            && !Catalog.Blocked(Catalog.Describe(r));
         if(!a.isLiquid && a.id=="bowlofcereal")
             return a.dontDrainResultLiquid && Catalog.Liquids.ContainsKey("cereal") && !Catalog.Blocked(Catalog.Describe(r));
         if(a.isLiquid ? (a.id!="soup" && a.id!="producejuice" && a.id!="refinedjuice") || !Catalog.Liquids.ContainsKey(a.id)
                       : (a.id!="pancake" && a.id!="foliagemeal" && a.id!="pemmican" && a.id!="bread" && a.id!="nutrientbar" && a.id!="burger" && a.id!="cookedanimalflesh") || !Catalog.Items.ContainsKey(a.id))return false;
-        return !Catalog.Blocked(Catalog.Describe(r));
+        return !Syrup.Denied(r) && !Catalog.Blocked(Catalog.Describe(r));
     }
     [HarmonyPatch(typeof(MinigameBase),nameof(MinigameBase.GetMousePos)),HarmonyPostfix]
     static void ClampCookingTarget(MinigameBase __instance,ref Vector2 __result)
@@ -152,15 +158,25 @@ internal static class Cooking
     internal static bool NetworkClick(PlayerCamera __0,bool __runOriginal)=>__runOriginal && Direct(__0);
     static bool Direct(PlayerCamera __instance)
     {
-        if(Local!=null || !Plugin.CookingGames.Value || !__instance)return true;
+        if(Local!=null || !__instance)return true;
         var i=__instance.selectedRecipe;
         if(Recipes.recipes==null || i<0 || i>=Recipes.recipes.Count)return true;
         var r=Recipes.recipes[i];
+        if(DessertPlan.Handles(r)){
+            var order=DessertOrder.BuildOrder(__instance.body,r,DessertOrder.Count(__instance));
+            if(order==null || !DessertOrder.CanAttempt(__instance.body,r)){
+                __instance.PlayUISound(PlayerCamera.UISoundType.Deny,1f);
+                return false;
+            }
+            if(!Enabled(r))DessertOrder.Finish(__instance,new Ticket(__instance.body,r,60){Order=order});
+            else Launch(__instance,r,order);
+            return false;
+        }
         if(!Enabled(r) || r.GetItemsForRecipe()==null)return true;
         Launch(__instance,r);
         return false;
     }
-    static bool Launch(PlayerCamera cam,Recipe recipe)
+    internal static bool Launch(PlayerCamera cam,Recipe recipe,DessertOrder order=null)
     {
         var g=MinigameBase.main;
         if(!g || g.currentMinigame || !cam || cam!=PlayerCamera.main || !cam.body || !cam.body.conscious ||
@@ -174,7 +190,7 @@ internal static class Cooking
             return true;
         }
         waiting=null;waitingBody=null;waitingRecipe=null;
-        var cook=new ZzzCookingMinigame(cam,recipe);
+        var cook=new ZzzCookingMinigame(cam,recipe){Order=order};
         try{
             // Local activity. Together.StartMinigame would open an unrelated shared medical session.
             BitePose.Interrupt(cam.body);
@@ -201,6 +217,7 @@ internal static class Cooking
     }
     internal static void Submit(PlayerCamera cam,Ticket ticket)
     {
+        if(ticket.Order!=null){DessertOrder.Finish(cam,ticket);return;}
         Local=ticket;
         try{
             cam.TryCraft();

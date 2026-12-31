@@ -21,8 +21,9 @@ internal sealed class Profile
     internal Profile(Recipe recipe,JObject desc)
     {
         Difficulty=recipe.INT;
-        Denied=recipe.isRepair || CookingPot.IsPlain(recipe) || Catalog.Blocked(desc);
+        Denied=Syrup.Denied(recipe) || recipe.isRepair || CookingPot.IsPlain(recipe) || Catalog.Blocked(desc);
         using var sha=SHA256.Create();
+        desc=RecipeIdentity.Original(recipe)??desc;
         Key=Convert.ToBase64String(sha.ComputeHash(Encoding.UTF8.GetBytes(desc.ToString(Formatting.None))));
     }
 }
@@ -63,11 +64,13 @@ internal static class Craft
     static void Setup()
     {
         CookingPot.RefreshLabel();
+        Syrup.Setup();
         Profiles.Clear(); Known.Clear(); Legacy=false;
         var export=new JArray();
         foreach(Recipe recipe in Recipes.recipes){
             if(recipe?.result==null)continue;
             try{
+                Desserts.ConfigureRecipe(recipe);
                 var desc=Catalog.Describe(recipe);
                 Profiles[recipe.result]=new Profile(recipe,desc);
                 if(Plugin.Export.Value) export.Add(desc);
@@ -91,6 +94,18 @@ internal static class Craft
             try {Profiles[r.result]=new Profile(r,Catalog.Describe(r));}
             catch(Exception e){Plugin.Log.LogWarning(e.Message);}
     }
+    // Learning is per recipe, distinct from having crafted it or meeting its INT.
+    // Together can restore its shared list without replaying NoteBlueprint.
+    static ISet<int> sharedBlueprints;
+    static bool Learned(Profile p,int requirement)=>requirement==0 &&
+        (Known.Contains(p.Key) || Legacy && p.Difficulty>0);
+    internal static bool HasBlueprint(Recipe r)
+    {
+        if(r?.result==null || r.INT!=0)return false;
+        if(Profiles.TryGetValue(r.result,out var p) && Learned(p,r.INT))return true;
+        return sharedBlueprints!=null && CUCoreLib.Networking.MultiplayerBridge.IsRunning &&
+            sharedBlueprints.Contains(r.index);
+    }
     internal static string[] SavedBlueprints()
     {
         if(Legacy && Recipes.recipes!=null)
@@ -103,7 +118,7 @@ internal static class Craft
     {
         previous=current; current=null;
         if(Online.Client || !body || result==null || !Profiles.TryGetValue(result,out var p) || p.Denied)return;
-        bool learned=requirement==0 && (Known.Contains(p.Key) || (Legacy && p.Difficulty>0));
+        bool learned=Learned(p,requirement);
         if(learned)Known.Add(p.Key);
         int score=Cooking.ScoreFor(result,body);
         var ticket=Cooking.Remote??Cooking.Local;
@@ -171,6 +186,7 @@ internal static class Craft
     // Redirect only the old-bottle candidate check. The actual AddLiquid still sees normal capacity.
     static float Available(WaterContainerItem w)
     {
+        if(w.GetComponent<Item>().id==Desserts.Machine)return -1;
         float space=w.SpaceLeft;
         if(!Plugin.Protect.Value || Online.Client || w.stack.Count!=1)return space;
         string id=w.stack[0].liquidId;
@@ -247,7 +263,9 @@ internal static class Craft
         Plugin.H.Patch(M("CraftCommit","LiftIngredients"),prefix:Plugin.Hook(typeof(IngredientCapture),"Lift"));
         Plugin.H.Patch(M("CraftCommit","Commit"),prefix:Patch(nameof(Transaction)),finalizer:Patch(nameof(Finish)));
         Plugin.H.Patch(M("CraftCommit","AcceptRewards"),prefix:Patch(nameof(Accepted)));
-        Plugin.H.Patch(M("PlayerCheckpoint","NoteBlueprint"),postfix:Patch(nameof(Note)));
+        var note=M("PlayerCheckpoint","NoteBlueprint");
+        sharedBlueprints=AccessTools.Field(note.DeclaringType,"_blueprints")?.GetValue(null) as ISet<int>;
+        Plugin.H.Patch(note,postfix:Patch(nameof(Note)));
         Plugin.H.Patch(M("ItemSync","BetterUseItem"),transpiler:Plugin.Hook(typeof(Eating),nameof(Eating.Redirect)));
         Plugin.Log.LogInfo("Together craft, rollback, blueprint and BetterUseItem integrated.");
     }

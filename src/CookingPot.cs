@@ -34,7 +34,7 @@ internal static class CookingPot
                 weight=2.5f,scaleWeightWithCondition=true,scaleConditionToward=1.5f,
                 capacity=Capacity,autoFill=true,defaultContents=new List<LiquidStack>(),
                 combineable=true,destroyAtZeroCondition=false,usable=true,rec=new Recognition(0),
-                Icon=Icon,LiquidMask=mask,DropPool=DropPool.AllTraders,MetamorphicDrop=false,
+                Icon=Icon,LiquidMask=mask,DropPool=DropPool.AllTraders|DropPool.DropCapsule|DropPool.CapsuleContainer,MetamorphicDrop=false,
                 value=20,SpawnFrequency=1,untradeable=false,
                 useAction=Drink
             });

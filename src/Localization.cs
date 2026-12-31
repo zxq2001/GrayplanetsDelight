@@ -116,6 +116,7 @@ internal static class L
         if(isChinese && !name.Equals("zh-CN",StringComparison.OrdinalIgnoreCase))Overlay("zh-CN");
         Overlay(name);
         CookingPot.RefreshLabel();
+        Desserts.RefreshLabels();
     }
     internal static string T(string key){
         if(string.IsNullOrEmpty(key))return "";

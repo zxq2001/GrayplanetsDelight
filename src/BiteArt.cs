@@ -104,7 +104,7 @@ internal sealed partial class BitePose
         if(fill && meal.Mask){
             float amount=Mathf.Lerp(meal.FromFill,meal.ToFill,pour);
             fill.enabled=food.enabled && amount>0;
-            fillMaterial.SetFloat("_FillAmount",amount);
+            fillMaterial.SetFloat("_FillAmount",DessertIcons.Fill(meal.Id,amount));
         }
     }
 

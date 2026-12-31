@@ -16,7 +16,8 @@ internal static class KitchenNetwork
     internal sealed class Session
     {
         internal readonly int Key=(BitConverter.ToInt32(Guid.NewGuid().ToByteArray(),0)&0x3fffffff)+1;
-        internal long Last,Opened;
+        internal long Last,Opened,LastDessert;
+        internal readonly DessertReceipt Desserts=new();
         internal int Side;
         internal Recipe Recipe;
         internal void Begin(Body body,long id,Recipe recipe){
@@ -56,6 +57,7 @@ internal static class KitchenNetwork
     {
         owner=null;request=null;key=0;AccidentSettings.Remote=null;PotBonus.Remote=null;retry=0;
         sessions=new();
+        DessertNet.Reset();
     }
     internal static void Poll(Body body,float now)
     {
@@ -68,7 +70,8 @@ internal static class KitchenNetwork
             Bridge.SendToServer(Policy,new JArray(request));
         }
     }
-    static Body Sender(uint sender)
+    internal static Session For(Body b)=>b&&sessions.TryGetValue(b,out var s)?s:null;
+    internal static Body Sender(uint sender)
     {
         if(!Net.IsRunning || !Net.IsServer || sender>ushort.MaxValue ||
            !ScavPlayer.TryGetPlayerAndBodyFromClientId(new knetid((ushort)sender),out var p,out var body) ||

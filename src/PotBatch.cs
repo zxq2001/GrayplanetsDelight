@@ -83,7 +83,13 @@ internal sealed class PotBatch
     {
         if(!Valid(__instance,__result))__result=null;
     }
-    static void CheckHost(Recipe __0,ref List<Item> __result)=>Check(__0,ref __result);
+    static void CheckHost(Recipe __0,ref List<Item> __result)
+    {
+        // A stock Together request cannot encode split bottles or a tank.
+        // Only the validated dessert channel may settle these recipes.
+        if(DessertPlan.Handles(__0))__result=null;
+        else Check(__0,ref __result);
+    }
 
     internal void Record(RecipeItem part,Item item)
     {
@@ -95,7 +101,7 @@ internal sealed class PotBatch
 
     // Match the low-INT yield of RecipeResult.SpawnResult and Together. A complete
     // failure still spends ingredients but leaves the reusable pot in place.
-    static float Yield(Body body,int requirement)
+    internal static float Yield(Body body,int requirement)
     {
         int delta=body.skills.INT-requirement;
         if(delta>=0 || UnityEngine.Random.value>=.5f)return 1;
