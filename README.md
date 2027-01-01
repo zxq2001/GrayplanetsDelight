@@ -55,6 +55,7 @@ Language = Auto
 ```
 
 - `Auto` follows the game language. Enter `EN`, `zh-CN` or a language pack code to override the language for this mod.
+- In builds from source, `Auto` checks menu text and the language pack's display name to recognize community Chinese translations such as 维基中文. You can keep the original filename. If you're using the 2.3.1 GitHub release or detection fails, set `Language = zh-CN` to force Simplified Chinese.
 - Copy [EN.json](Resources/Locales/EN.json) to start a translation. Keep the `other` object, all keys and each entry's placeholders. You can reorder `{0}`, `{1}` and `{2}` to fit your language. Use plain text without rich text tags.
 - For example, save a Russian pack as `BepInEx/config/CUCoreLib/Locales/RU-zxq.cu.grayplanetsdelight.json` in UTF-8. Match the code to the game's language filename or set `Language = RU` manually. You can also contact me to have your translation included in the mod.
 - Partial translations work. Regional packs take priority, followed by the base language and then English. Empty entries and invalid placeholders fall back to English. Check the BepInEx log for errors. Character support depends on the game's fonts.

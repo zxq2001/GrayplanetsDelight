@@ -88,6 +88,28 @@ internal static class L
         }
     }
 
+    // Community packs can use arbitrary filenames. Only sample vanilla menu
+    // keys on a locale change, so the mod's own translations cannot sway the result.
+    static bool ChineseMenus(Language lang)
+    {
+        if(lang?.other==null)return false;
+        bool Has(string key,string a,string b)=>lang.other.TryGetValue(key,out var s) &&
+            s!=null && (s.Contains(a) || s.Contains(b));
+        int hits=0;
+        if(Has("tablanguage","语言","語言"))hits++;
+        if(Has("tabgame","游戏","遊戲"))hits++;
+        if(Has("savecontinue","继续","繼續"))hits++;
+        if(Has("back","返回","上一步"))hits++;
+        if(Has("inventory","背包","物品"))hits++;
+        if(Has("quit","退出","離開"))hits++;
+        if(Has("startrun","冒险","冒險"))hits++;
+        if(Has("runsettings","设置","遊戲"))hits++;
+        if(hits>=3)return true;
+        string title=lang.name??"";
+        return hits>0 && (title.Contains("中文") || title.Contains("汉化") || title.Contains("漢化") ||
+            title.IndexOf("Chinese",StringComparison.OrdinalIgnoreCase)>=0);
+    }
+
     static void Ensure()
     {
         string choice=language.Value;
@@ -100,21 +122,32 @@ internal static class L
         if(string.IsNullOrEmpty(name) || name.Length>64 || !code.IsMatch(name))name="EN";
         string normalized=name.Replace('_','-');
         string parent=normalized.Split('-')[0];
-        isChinese=parent.Equals("zh",StringComparison.OrdinalIgnoreCase);
+        bool chineseCode=parent.Equals("zh",StringComparison.OrdinalIgnoreCase);
+        bool inferred=auto && !chineseCode && ChineseMenus(loaded);
+        isChinese=chineseCode || inferred;
+        // EN may be the fallback for an invalid filename, or the prefix of a
+        // renamed pack. Do not reapply English over the detected Chinese base.
+        bool useParent=parent!=name && !(inferred && parent.Equals("EN",StringComparison.OrdinalIgnoreCase));
+        bool englishCode=name.Equals("EN",StringComparison.OrdinalIgnoreCase);
         active=new Dictionary<string,string>(english);
         if(isChinese)foreach(var pair in chinese)active[pair.Key]=pair.Value;
-        if(parent!=name)Overlay(parent,true);
-        if(!name.Equals("EN",StringComparison.OrdinalIgnoreCase) && !name.Equals("zh-CN",StringComparison.OrdinalIgnoreCase))
+        if(useParent)Overlay(parent,true);
+        if(!englishCode && !name.Equals("zh-CN",StringComparison.OrdinalIgnoreCase))
             Overlay(name,true);
+        if(inferred){
+            // Keep overrides for the selected pack ahead of generic Chinese.
+            Overlay("zh");
+            Overlay("zh-CN");
+        }
         if(auto && loaded?.other!=null){
             foreach(var pair in english){
                 if(!loaded.other.TryGetValue("gpd."+pair.Key,out var text) || text==pair.Value)continue;
                 if(Valid(text,pair.Value))active[pair.Key]=text;
             }
         }
-        if(parent!=name)Overlay(parent);
-        if(isChinese && !name.Equals("zh-CN",StringComparison.OrdinalIgnoreCase))Overlay("zh-CN");
-        Overlay(name);
+        if(useParent)Overlay(parent);
+        if(chineseCode && !name.Equals("zh-CN",StringComparison.OrdinalIgnoreCase))Overlay("zh-CN");
+        if(!inferred || !englishCode)Overlay(name);
         CookingPot.RefreshLabel();
         Desserts.RefreshLabels();
     }

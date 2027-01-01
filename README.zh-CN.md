@@ -55,6 +55,7 @@ Language = Auto
 ```
 
 - `Auto` 跟随游戏。填 `EN`、`zh-CN` 或语言包代码可以单独指定模组语言。
+- 源码版的 `Auto` 会根据菜单文字和语言包名称识别维基中文等社区汉化，无需重命名文件。如果使用 GitHub 上的 2.3.1 发布包，或自动识别失败，可设置 `Language = zh-CN`。
 - 自定义翻译请复制 [EN.json](Resources/Locales/EN.json)，保留 `other`、所有键名和每条文本的占位符。可调整 `{0}`、`{1}`、`{2}` 的顺序。使用纯文本，不添加富文本标签。
 - 例如俄语包保存为 `BepInEx/config/CUCoreLib/Locales/RU-zxq.cu.grayplanetsdelight.json`，编码 UTF-8。语言代码应与游戏语言文件名一致。也可手动指定 `Language = RU`。你也可以联系我，让我把你翻译的文本加入到mod中。
 - 可以只翻译部分条目。地区语言包优先，缺失内容尝试基础语言，再回退到英语。无效占位符或空文本会回退到英语。检查 BepInEx 日志排查语言包问题。字形取决于游戏字体。
