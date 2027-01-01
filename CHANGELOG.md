@@ -1,5 +1,25 @@
 # Changelog · 更新日志
 
+## [2.3.1](https://github.com/zxq2001/GrayplanetsDelight/releases/tag/v2.3.1) · 2027-01-02
+
+[简体中文](#联机兼容性) · [English](#multiplayer-compatibility) · [v2.3.0 → v2.3.1](https://github.com/zxq2001/GrayplanetsDelight/compare/v2.3.0...v2.3.1)
+
+### 联机兼容性
+
+- **支持 5.5.11-Coop**。修复了安装这个联机分支后灰星乐事无法正常启用的问题。常规版 Together 5.5.11 仍可使用。
+- **共享蓝图**。房主或队友读过蓝图后，制作时的品质加成和对应口味的甜筒引导圈都会跟随团队进度。中途加入或读档后也能生效。
+- 修复了常规版 Together 读档后，客机可能把本来就不需要智力的配方误记为已读蓝图的问题。
+
+联机时请全队更新到灰星乐事 2.3.1，并使用同一版联机模组。Together 5.5.11 和 5.5.11-Coop 不能互联。
+
+### Multiplayer compatibility
+
+- **Support for 5.5.11-Coop.** Fixed an issue that prevented Grayplanet's Delight from starting with this multiplayer fork. The standard Together 5.5.11 build is still supported.
+- **Shared blueprints.** When anyone on the team reads a blueprint, the crafting quality bonus and the guide ring for the matching cone flavor now follow team progress. This also works when joining mid-run or loading a save.
+- Fixed a bug in standard Together where joining players could see recipes with no Intelligence requirement counted as learned blueprints after loading a save.
+
+Everyone in the lobby should update to Grayplanet's Delight 2.3.1 and use the same multiplayer build. Together 5.5.11 and 5.5.11-Coop cannot join each other's games.
+
 ## [2.3.0](https://github.com/zxq2001/GrayplanetsDelight/releases/tag/v2.3.0) · 2027-01-01
 
 [简体中文](#甜筒和冰沙) · [English](#cones-and-slush) · [v2.2.0 → v2.3.0](https://github.com/zxq2001/GrayplanetsDelight/compare/v2.2.0...v2.3.0)

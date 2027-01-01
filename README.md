@@ -2,14 +2,14 @@
 
 **English** | [简体中文](./README.zh-CN.md)
 
-**2.3.0** · Cooking for Casualties Unknown · [Changelog](CHANGELOG.md#cones-and-slush) · [MITNC-1.1](LICENSE)
+**2.3.1** · Cooking for Casualties Unknown · [Changelog](CHANGELOG.md#multiplayer-compatibility) · [MITNC-1.1](LICENSE)
 
 Slice ingredients, flip pancakes, knead dough or roast meat over a campfire. Your technique, character intelligence and recipe difficulty affect the quality and traits of the food you make.
 
 - **17 recipes with minigames.** Stir, simmer, chop, pipe ice cream into cones or crush ice for slush.
 - **Food and drink quality.** Quality depends on your character's Intelligence, whether you've read the blueprint, and your minigame score.
 - **Limbs and accidents.** Limb condition affects how you handle tools and ingredients. Accidents, injuries and missing limb penalties have separate settings.
-- **Multiplayer and batch crafting.** We recommend Together 5.5.11 and QoL Unknown 1.1.9.
+- **Multiplayer and batch crafting.** Supports Together 5.5.11 and 5.5.11-Coop. We recommend QoL Unknown 1.1.9 for batch crafting.
 - **Ice cream maker.** Turn milk or chocolate milk into matching flavors of ice cream. Roll a pancake into a cone or crush a slab of ice for a bowl of slush.
 - **Cooking pot.** Craft or buy a pot to boil groundwater, render fat, improve food quality and make some minigames easier.
 - **Eating and drinking.** Your character lifts food and drink containers to their mouth.
@@ -40,8 +40,10 @@ The build produces `bin/Release/netstandard2.1/GrayplanetsDelight.dll`. The DLL 
 
 Install BepInEx 5 and CUCoreLib 1.2.0 or later in the game directory.
 
-1. Close the game and copy `GrayplanetsDelight.dll` from the ZIP into `BepInEx/plugins/`. When upgrading, replace the old file and keep only one copy. In multiplayer, the host and everyone joining must update to 2.3.0.
-2. Start the game and look for `Grayplanet's Delight 2.3.0 ready` in `BepInEx/LogOutput.log`. The first launch creates the configuration files. Restart after changing settings.
+1. Close the game and copy [GrayplanetsDelight.dll](https://github.com/zxq2001/GrayplanetsDelight/releases/download/v2.3.1/GrayplanetsDelight.dll) into `BepInEx/plugins/`. When upgrading, replace the old file and keep only one copy.
+2. Start the game and look for `Grayplanet's Delight 2.3.1 ready` in `BepInEx/LogOutput.log`. The first launch creates the configuration files. Restart after changing settings.
+
+**Multiplayer** requires everyone in the lobby to use Grayplanet's Delight 2.3.1 and the same multiplayer build. Choose either Together 5.5.11 or 5.5.11-Coop for the whole group. The two builds cannot join each other's games.
 
 ## Language and translations
 
@@ -74,7 +76,7 @@ Select a single serving or a batch in the crafting menu and click Craft. Minigam
 
 Use a cooking pot and the simmering minigame to make **500 mL of water** or **300 mL of fat** at a time. The original water and fat recipes skip quality calculations.
 
-**Version 2.3.0 adds ice cream cones and bowls of slush**, each in regular and chocolate flavors. Use the ice cream maker to fill a cone, or use any tool with Hammering to crack the ice and grind it into slush.
+**Ice cream cones and bowls of slush** come in regular and chocolate flavors. Use the ice cream maker to fill a cone, or use any tool with Hammering to crack the ice and grind it into slush.
 
 Use the attack key (left mouse button by default). The minigames show your character's paws. Stirring follows your dominant hand, while the pancake spatula stays in the lower right. Press Esc or the item interaction key to cancel. Losing focus or consciousness also interrupts cooking. Interruptions preserve ingredients. The game rechecks ingredients and crafts the item only after completion.
 

@@ -17,10 +17,12 @@ internal sealed class Profile
 {
     internal readonly string Key;
     internal readonly bool Denied;
-    internal readonly int Difficulty;
+    internal readonly int Difficulty,Index;
     internal Profile(Recipe recipe,JObject desc)
     {
-        Difficulty=recipe.INT;
+        int i=recipe.index;
+        Index=Recipes.recipes!=null && i>=0 && i<Recipes.recipes.Count && Recipes.recipes[i]==recipe ? i : -1;
+        Difficulty=SharedBlueprints.OriginalDifficulty(Index,recipe.INT);
         Denied=Syrup.Denied(recipe) || recipe.isRepair || CookingPot.IsPlain(recipe) || Catalog.Blocked(desc);
         using var sha=SHA256.Create();
         desc=RecipeIdentity.Original(recipe)??desc;
@@ -67,6 +69,7 @@ internal static class Craft
         Syrup.Setup();
         Profiles.Clear(); Known.Clear(); Legacy=false;
         var export=new JArray();
+        SharedBlueprints.Refresh();
         foreach(Recipe recipe in Recipes.recipes){
             if(recipe?.result==null)continue;
             try{
@@ -80,11 +83,14 @@ internal static class Craft
             try {File.WriteAllText(Path.Combine(Plugin.Folder,"Recipes.export.json"),export.ToString());}
             catch(Exception e){Plugin.Log.LogWarning(e.Message);}
     }
-    internal static void Learn(int index)
+    internal static void Learn(int index,bool fromSync=false)
     {
         if(Recipes.recipes==null || index<0 || index>=Recipes.recipes.Count)return;
         var r=Recipes.recipes[index];
-        if(r?.result!=null && Profiles.TryGetValue(r.result,out var p)) Known.Add(p.Key);
+        // Together's full sync includes every zero-INT recipe after loading a save.
+        // Only an actual paper use can confirm a blueprint for a naturally free recipe.
+        if(r?.result!=null && Profiles.TryGetValue(r.result,out var p) && (!fromSync || p.Difficulty>0))
+            Known.Add(p.Key);
     }
     [HarmonyPatch(typeof(Recipe),"TryMake"),HarmonyPrefix,HarmonyPriority(Priority.First)]
     static void RegisterRecipe(Recipe __instance) => Register(__instance);
@@ -95,22 +101,18 @@ internal static class Craft
             catch(Exception e){Plugin.Log.LogWarning(e.Message);}
     }
     // Learning is per recipe, distinct from having crafted it or meeting its INT.
-    // Together can restore its shared list without replaying NoteBlueprint.
-    static ISet<int> sharedBlueprints;
     static bool Learned(Profile p,int requirement)=>requirement==0 &&
-        (Known.Contains(p.Key) || Legacy && p.Difficulty>0);
+        (Known.Contains(p.Key) || p.Difficulty>0 && (Legacy || SharedBlueprints.Unlocked(p.Index)));
     internal static bool HasBlueprint(Recipe r)
     {
         if(r?.result==null || r.INT!=0)return false;
-        if(Profiles.TryGetValue(r.result,out var p) && Learned(p,r.INT))return true;
-        return sharedBlueprints!=null && CUCoreLib.Networking.MultiplayerBridge.IsRunning &&
-            sharedBlueprints.Contains(r.index);
+        return Profiles.TryGetValue(r.result,out var p) && Learned(p,r.INT);
     }
     internal static string[] SavedBlueprints()
     {
-        if(Legacy && Recipes.recipes!=null)
+        if((Legacy || SharedBlueprints.Active) && Recipes.recipes!=null)
             foreach(var r in Recipes.recipes)
-                if(r?.result!=null && r.INT==0 && Profiles.TryGetValue(r.result,out var p) && p.Difficulty>0)
+                if(r?.result!=null && Profiles.TryGetValue(r.result,out var p) && Learned(p,r.INT))
                     Known.Add(p.Key);
         return Known.ToArray();
     }
@@ -251,7 +253,6 @@ internal static class Craft
             if(undo!=null)foreach(var pair in undo)if(pair.Key)Quality.Set(pair.Key,pair.Value);
         }finally{fills.Clear();undo=null;}
     }
-    static void Note(int __0) => Learn(__0);
     internal static void Install()
     {
         HarmonyMethod Patch(string name)=>Plugin.Hook(typeof(Craft),name);
@@ -263,10 +264,8 @@ internal static class Craft
         Plugin.H.Patch(M("CraftCommit","LiftIngredients"),prefix:Plugin.Hook(typeof(IngredientCapture),"Lift"));
         Plugin.H.Patch(M("CraftCommit","Commit"),prefix:Patch(nameof(Transaction)),finalizer:Patch(nameof(Finish)));
         Plugin.H.Patch(M("CraftCommit","AcceptRewards"),prefix:Patch(nameof(Accepted)));
-        var note=M("PlayerCheckpoint","NoteBlueprint");
-        sharedBlueprints=AccessTools.Field(note.DeclaringType,"_blueprints")?.GetValue(null) as ISet<int>;
-        Plugin.H.Patch(note,postfix:Patch(nameof(Note)));
+        SharedBlueprints.Install(typeof(Together.CraftCommit).Assembly);
         Plugin.H.Patch(M("ItemSync","BetterUseItem"),transpiler:Plugin.Hook(typeof(Eating),nameof(Eating.Redirect)));
-        Plugin.Log.LogInfo("Together craft, rollback, blueprint and BetterUseItem integrated.");
+        Plugin.Log.LogInfo("Together craft, rollback and BetterUseItem integrated.");
     }
 }

@@ -63,7 +63,9 @@ internal static class Eating
         if(item.id=="liquidcentrifuge")LiquidFlow.Source=new LiquidFlow.Pour{Values=data?.drinks};
         try {
             original(body,item);
-            if(blueprint>=0 && item && item.condition<before)Craft.Learn(blueprint);
+            // A client's locally spawned paper can have a different random recipe.
+            // Only the host resolves the item. Clients use the team's confirmed unlock.
+            if(blueprint>=0 && item && item.condition<before && !Online.Client)Craft.Learn(blueprint);
             if(bite!=null && bite.took && !bite.rejected && (!item || item.condition<before))
             {
                 double fraction=Desserts.IsCone(data.id)?Math.Min(1,before*2):1;

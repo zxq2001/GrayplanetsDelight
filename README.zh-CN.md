@@ -2,14 +2,14 @@
 
 [English](https://github.com/zxq2001/GrayplanetsDelight#readme-ov-file) | **简体中文**
 
-**2.3.0** · Casualties Unknown 烹饪模组 · [更新日志](CHANGELOG.md#甜筒和冰沙) · [MITNC-1.1](LICENSE)
+**2.3.1** · Casualties Unknown 烹饪模组 · [更新日志](CHANGELOG.md#联机兼容性) · [MITNC-1.1](LICENSE)
 
 把食物制作变成可以亲手操作的小游戏。切菜、煎饼、揉面，或烤串。角色智力、配方难度和操作成绩共同影响成品的品质与词条。
 
 - **17 种配方支持小游戏**。搅拌、熬煮、切配，甚至制作甜筒和冰沙，丰富的玩法等待你发掘。
 - **食物与饮品品质**。制作出来的食物具有不同的品质，与角色智力、是否阅读蓝图和小游戏操作相关。
 - **肢体与事故**。肢体状态会改变操作手感。事故、伤害和断肢影响可以分别配置。
-- **联机与批量制作**。推荐搭配 Together 5.5.11 和 QoL Unknown 1.1.9。
+- **联机与批量制作**。支持 Together 5.5.11 和 5.5.11-Coop。批量制作推荐搭配 QoL Unknown 1.1.9。
 - **冰激淋机**可以把两种奶分别制成不同口味的冰激凌。用煎饼卷甜筒，或敲碎冰板做碗装冰沙。
 - **锅具**。制作或购买一口锅，用来熬煮地下水、熬制脂肪和提高烹饪品质，还可以降低部分小游戏的难度。
 - **进食动作**。角色吃喝时会把食物或容器举到嘴边。
@@ -40,8 +40,10 @@ dotnet build -c Release "-p:GameDir=$game"
 
 安装前请确保游戏目录已安装 BepInEx 5 和 CUCoreLib 1.2.0 或更高版本。
 
-1. 退出游戏，将压缩包里的 `GrayplanetsDelight.dll` 放入 `BepInEx/plugins/`。升级时替换旧文件，只保留一份。联机时房主和所有玩家都要更新到 2.3.0。
-2. 启动后在 `BepInEx/LogOutput.log` 查找 `Grayplanet's Delight 2.3.0 ready`。初次启动自动创建配置。调整配置后需重启游戏。
+1. 退出游戏，将 [GrayplanetsDelight.dll](https://github.com/zxq2001/GrayplanetsDelight/releases/download/v2.3.1/GrayplanetsDelight.dll) 放入 `BepInEx/plugins/`。升级时替换旧文件，只保留一份。
+2. 启动后在 `BepInEx/LogOutput.log` 查找 `Grayplanet's Delight 2.3.1 ready`。初次启动自动创建配置。调整配置后需重启游戏。
+
+**联机时**，房主和所有玩家请一起更新到灰星乐事 2.3.1，并统一使用同一版联机模组。全队任选 Together 5.5.11 或 5.5.11-Coop，两版不能互联。
 
 ## 语言与翻译
 
@@ -74,7 +76,7 @@ Language = Auto
 
 使用锅可以通过熬煮小游戏一次制作 **500 mL 水**或 **300 mL 脂肪**。原版的水和脂肪配方不参与品质计算。
 
-**2.3.0 新增甜筒和冰沙**，各有原味和巧克力味。用冰激淋机挤出冰激凌，或用可敲打工具把冰敲碎、碾成冰沙。
+**甜筒和冰沙**各有原味和巧克力味。用冰激淋机挤出冰激凌，或用可敲打工具把冰敲碎、碾成冰沙。
 
 攻击键默认为鼠标左键。需要手部操作的步骤使用角色的原版爪子，搅拌跟随惯用手，煎饼固定在右下角。按 Esc 或物品交互键取消，窗口失焦或角色昏迷也会中断。中断不提交材料。完成后才会重新检查材料并执行正常制作。
 

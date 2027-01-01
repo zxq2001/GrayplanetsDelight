@@ -22,7 +22,7 @@ namespace GrayplanetsDelight;
 public sealed class Plugin : BaseUnityPlugin
 {
     public const string Id="zxq.cu.grayplanetsdelight";
-    internal const string PluginVersion="2.3.0";
+    internal const string PluginVersion="2.3.1";
     internal static ManualLogSource Log;
     internal static ConfigEntry<bool> Protect, Infer, Export, DebugMode;
     internal static ConfigEntry<bool> CookingGames,LimbVisuals,LimbPenalties,EatingAnimations;
